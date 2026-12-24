@@ -1,4 +1,4 @@
-# StillWeb
+# AdSwatter
 
 An ad and tracker blocker for Windows that works in every browser. No account, no subscription.
 

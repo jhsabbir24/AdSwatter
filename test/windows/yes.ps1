@@ -17,7 +17,7 @@ public class W {
       if (c.ToString() != "#32770" || !IsWindowVisible(h)) return true;
       var text = T(h); EnumChildWindows(h, (k, x) => { text += " | " + T(k); return true; }, IntPtr.Zero);
       found.Add(text);
-      if (text.Contains("StillWeb") && text.ToLower().Contains("certificate")) PostMessage(h, 0x111, (IntPtr)6, IntPtr.Zero);
+      if (text.Contains("AdSwatter") && text.ToLower().Contains("certificate")) PostMessage(h, 0x111, (IntPtr)6, IntPtr.Zero);
       return true;
     }, IntPtr.Zero);
     return found;

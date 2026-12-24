@@ -8,8 +8,8 @@ const { spawnSync } = require('node:child_process');
 const { _electron } = require('playwright-core');
 const root = process.env.APP || path.join(__dirname, '..');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sw-app-'));
-const env = { ...process.env, STILLWEB_DATA: path.join(dir, 'data'), STILLWEB_PRETEND: path.join(dir, 'windows.json') };
-const windowsNow = () => JSON.parse(fs.readFileSync(env.STILLWEB_PRETEND, 'utf8'));
+const env = { ...process.env, ADSWATTER_DATA: path.join(dir, 'data'), ADSWATTER_PRETEND: path.join(dir, 'windows.json') };
+const windowsNow = () => JSON.parse(fs.readFileSync(env.ADSWATTER_PRETEND, 'utf8'));
 const args = [root, '--no-sandbox', '--password-store=basic'];
 const shots = process.env.SHOTS;
 let app, page;
@@ -24,7 +24,7 @@ async function open() {
 const still = (name, a) => page.evaluate(([n, x]) => window.still[n](x), [name, a]);
 
 test('nothing in Windows changes before the person agrees, and everything is undone', async (t) => {
-  fs.writeFileSync(env.STILLWEB_PRETEND, JSON.stringify({ pac: 'http://office/old.pac', manual: null, certs: [] }));
+  fs.writeFileSync(env.ADSWATTER_PRETEND, JSON.stringify({ pac: 'http://office/old.pac', manual: null, certs: [] }));
   await open();
   await page.waitForSelector('button:has-text("Turn on protection"):enabled', { timeout: 40000 });
   if (shots) await page.screenshot({ path: shots + '/setup.png' });
@@ -93,7 +93,7 @@ test('nothing in Windows changes before the person agrees, and everything is und
     const r = spawnSync(require('electron'), [...args, '--cleanup'], { env, timeout: 20000 });
     assert.equal(r.status, 0, String(r.stderr));
     assert.deepEqual(windowsNow(), { pac: 'http://office/old.pac', manual: null, certs: [] });
-    assert.ok(!fs.existsSync(path.join(env.STILLWEB_DATA, 'certificate.key')));
+    assert.ok(!fs.existsSync(path.join(env.ADSWATTER_DATA, 'certificate.key')));
   });
 });
 test.after(async () => { try { await app?.close(); } catch {} });

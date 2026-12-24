@@ -34,6 +34,8 @@ const PAGES = [
   ['settings', 'Settings', { glow: '#4a3aa8', warm: '#3a2c6e', top: '#1c0f4a', bottom: '#0c0630' }],
 ];
 const icon = (id) => { const el = h('span', { className: 'icon', 'aria-hidden': true }); el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#d9d0ff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[id]}</svg>`; return el; }; // fixed text from this file
+const SWATTER = 'M3.600 12h8.600M12.200 10.200q0-1.200 1.200-1.200h5q1.200 0 1.200 1.200v3.600q0 1.200-1.200 1.200h-5q-1.200 0-1.200-1.200z';
+const mark = () => { const el = h('div', { className: 'mark' }); el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0 -1.500) rotate(-36 12 12)"><path d="${SWATTER}" stroke="#4a2cb8" stroke-width="1.500"/><path d="${SWATTER}" stroke="#fff" stroke-width=".700"/><path d="M14.700 9v6M17.100 9v6M12.200 12h7.400" stroke="#fff" stroke-width=".320"/></g></svg>`; return el; }; // fixed text from this file
 const KIND = { ads: 'Ad', trackers: 'Tracker', threats: 'Scam site', parental: 'Parental control' };
 const fmt = (n) => (n >= 100000 ? Math.round(n / 1000).toLocaleString() + 'K' : n.toLocaleString());
 
@@ -143,8 +145,7 @@ const VIEWS = {
   protection() {
     if (!S.config.setupDone) return setup();
     const button = h('button', { id: 'shield', 'aria-label': 'Protection', onclick: () => change({ enabled: !S.config.enabled }) });
-    const mark = h('div', { className: 'mark' });
-    button.append(mark);
+    button.append(mark());
     fillShield(button);
     const knob = toggle(S.config.enabled, (v) => change({ enabled: v }), false, 'Protection'); knob.classList.add('big-switch');
     const title = h('h1', { className: 'status' }); const sub = h('p', { className: 'soft' });
@@ -194,7 +195,7 @@ const VIEWS = {
         h('span', { className: 'tag', style: e.action === 'blocked' ? { '--c': `var(--${e.by})` } : {} }, e.action === 'blocked' ? 'Blocked' : 'Allowed'),
         h('div', {}, h('p', {}, e.host), h('p', { className: 'soft small' }, `${e.action === 'blocked' ? KIND[e.by] : 'Request'} ${e.type === 'connection' ? 'from another program' : 'on ' + e.site}, ${new Date(e.time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`)),
         e.action === 'blocked' && ['ads', 'trackers'].includes(e.by) ? h('button', { className: 'pill', onclick: () => { change({ rules: [S.config.rules, `@@||${e.host}^`].filter(Boolean).join('\n') }); toast(`${e.host} is allowed from now on. You can undo this in Ad blocker, My rules.`); } }, 'Allow') : h('span')))
-        : [h('div', { className: 'empty' }, entries.length ? 'Nothing matches.' : 'Open a website and what StillWeb blocks shows up here.')]));
+        : [h('div', { className: 'empty' }, entries.length ? 'Nothing matches.' : 'Open a website and what AdSwatter blocks shows up here.')]));
       list.scrollTop = top;
     };
     const light = (host, on) => { for (const b of field.children) if (host.endsWith(b.dataset.host || '\0')) b.classList.toggle('lit', on); };
@@ -202,7 +203,7 @@ const VIEWS = {
     let last = '';
     live.stats = () => { load(); const key = S.stats.top.map((t) => t.host).join(); if (key !== last && field.clientWidth) { last = key; bubbles(field, S.stats.top); } };
     draw(); setTimeout(() => live.stats && live.stats(), 30);
-    return [moduleHead('log', 'Filtering log', 'Every request your browsers make, and what StillWeb did with it.'), h('div', { className: 'split' }, h('div', { className: 'card log rise' }, h('div', { className: 'tools' }, search, seg), list),
+    return [moduleHead('log', 'Filtering log', 'Every request your browsers make, and what AdSwatter did with it.'), h('div', { className: 'split' }, h('div', { className: 'card log rise' }, h('div', { className: 'tools' }, search, seg), list),
       h('div', { style: { display: 'flex', 'flex-direction': 'column', 'min-height': 0 }, className: 'rise' }, h('div', { style: { flex: 1, position: 'relative', display: 'grid' } }, field), h('p', { className: 'soft small' }, 'Who tries to follow you most. Bigger means blocked more often.')))];
   },
 
@@ -215,7 +216,7 @@ const VIEWS = {
       Object.entries(names).map(([g, t], i) => listGroup(i + 1, t, g)),
     group(5, 'My rules', h('p', { className: 'soft small', style: { padding: '13px 0 10px' } }, 'Press Alt + Shift + X on any web page, then click something to hide it. It is saved here, one rule per line.'), rules,
       h('div', { style: { padding: '10px 0 14px' } }, h('button', { className: 'pill', onclick: () => change({ rules: rules.value }).then(() => toast('Your rules are saved.')) }, 'Save rules'))),
-    group(6, 'Allowed sites', h('p', { className: 'soft small', style: { padding: '13px 0 10px' } }, "StillWeb leaves these sites alone. Use it to support a site, or if a page doesn't work."), sites('allowedSites', 'example.com')))];
+    group(6, 'Allowed sites', h('p', { className: 'soft small', style: { padding: '13px 0 10px' } }, "AdSwatter leaves these sites alone. Use it to support a site, or if a page doesn't work."), sites('allowedSites', 'example.com')))];
   },
 
   tracking() {
@@ -249,7 +250,7 @@ const VIEWS = {
 
   settings() {
     const scripts = S.config.userscripts;
-    return [moduleHead('settings', 'Settings', 'How StillWeb works on this computer.'), h('div', { className: 'scroll' },
+    return [moduleHead('settings', 'Settings', 'How AdSwatter works on this computer.'), h('div', { className: 'scroll' },
       group(0, 'General', row('Start with Windows', 'Opens quietly in the tray.', toggle(S.startup, (on) => call('startup', { on })))),
       group(1, 'What gets filtered', option('filterHttps', 'Filter secure pages', 'Most of the web is secure, so ads come back if this is off.'), option('otherPrograms', 'Block ad servers in other programs', "Secure traffic of other programs is never opened. Turn this off if a program can't connect.")),
       group(2, 'Never open these sites', h('p', { className: 'soft small', style: { padding: '13px 0 10px' } }, 'Banks and sign-in pages. Their traffic goes straight through, unread.'), sites('excludedHosts', 'mybank.com')),
@@ -257,21 +258,21 @@ const VIEWS = {
         scripts.map((s, i) => row(s.name, null, h('div', { style: { display: 'flex', gap: '12px', 'align-items': 'center' } }, h('button', { className: 'pill', onclick: () => change({ userscripts: scripts.filter((_, j) => j !== i) }) }, 'Remove'), toggle(s.enabled, (v) => change({ userscripts: scripts.map((x, j) => (j === i ? { ...x, enabled: v } : x)) })))))),
       group(4, 'Your data', row('Settings file', 'Move your settings to another computer.', h('div', { style: { display: 'flex', gap: '8px' } }, h('button', { className: 'pill', onclick: () => call('importSettings').then((x) => x && toast('Your settings are loaded.')).catch(() => {}) }, 'Import'), h('button', { className: 'pill', onclick: () => call('exportSettings').then((x) => x && toast('Your settings are saved.')) }, 'Export'))),
         row('Statistics', 'Only counts are kept. The addresses you visit are never saved.', h('button', { className: 'pill', onclick: () => call('resetStats') }, 'Reset'))),
-      group(5, 'Undo everything', row('Put Windows back as it was', 'Removes the certificate and the proxy setting. Protection stays off until you set it up again.', h('button', { className: 'pill', disabled: !S.config.setupDone, onclick: async () => { if (await ask({ title: 'Put Windows back as it was?', text: 'Windows will ask if you want to delete the StillWeb certificate. Choose Yes. StillWeb then restarts.', ok: 'Undo everything' })) call('undo').catch(() => {}); } }, 'Undo'))),
-      h('p', { className: 'soft small' }, `StillWeb ${S.version}. No account and no subscription. Filter lists by EasyList, uBlock Origin, Scam Blocklist and Steven Black, each under its own licence.`))];
+      group(5, 'Undo everything', row('Put Windows back as it was', 'Removes the certificate and the proxy setting. Protection stays off until you set it up again.', h('button', { className: 'pill', disabled: !S.config.setupDone, onclick: async () => { if (await ask({ title: 'Put Windows back as it was?', text: 'Windows will ask if you want to delete the AdSwatter certificate. Choose Yes. AdSwatter then restarts.', ok: 'Undo everything' })) call('undo').catch(() => {}); } }, 'Undo'))),
+      h('p', { className: 'soft small' }, `AdSwatter ${S.version}. No account and no subscription. Filter lists by EasyList, uBlock Origin, Scam Blocklist and Steven Black, each under its own licence.`))];
   },
 };
 
 function setup() {
-  const button = h('div', { id: 'shield', className: 'off' }, h('div', { className: 'mark' }));
+  const button = h('div', { id: 'shield', className: 'off' }, mark());
   fillShield(button);
   const go = h('button', { className: 'pill main', style: { padding: '12px 24px', 'font-size': '15px' } }, 'Turn on protection');
   go.onclick = async () => { go.disabled = true; go.textContent = 'Waiting for Windows'; button.classList.remove('off'); try { await call('setup'); } catch { go.disabled = false; go.textContent = 'Turn on protection'; button.classList.add('off'); } };
   live.stats = () => { if (go.textContent !== 'Waiting for Windows') { go.disabled = !S.status.ready; go.textContent = S.status.ready ? 'Turn on protection' : 'Getting your filter lists'; } note.textContent = S.status.error || (S.status.other ? `${S.status.other} is running too. Turn off its protection first, so that pages aren't filtered twice.` : ''); };
   const note = h('p', { style: { 'margin-top': '14px' } });
-  return h('div', { className: 'setup' }, button, h('div', {}, h('h1', {}, 'Block ads and trackers in every browser'), h('p', { className: 'soft', style: { 'margin-top': '6px' } }, 'To do this, StillWeb changes two things in Windows. Both are undone if you turn it off in Settings or uninstall it.'),
-    h('ol', {}, h('li', {}, h('b', {}, 'A certificate made on this computer'), h('p', { className: 'soft small' }, 'It lets StillWeb remove ads from secure pages. Windows will show a security warning about it, and you choose Yes. The key never leaves this computer.')),
-      h('li', {}, h('b', {}, 'The Windows proxy setting'), h('p', { className: 'soft small' }, 'It sends your browsers through StillWeb. If StillWeb is closed, they go straight to the internet as before.'))), go, note));
+  return h('div', { className: 'setup' }, button, h('div', {}, h('h1', {}, 'Block ads and trackers in every browser'), h('p', { className: 'soft', style: { 'margin-top': '6px' } }, 'To do this, AdSwatter changes two things in Windows. Both are undone if you turn it off in Settings or uninstall it.'),
+    h('ol', {}, h('li', {}, h('b', {}, 'A certificate made on this computer'), h('p', { className: 'soft small' }, 'It lets AdSwatter remove ads from secure pages. Windows will show a security warning about it, and you choose Yes. The key never leaves this computer.')),
+      h('li', {}, h('b', {}, 'The Windows proxy setting'), h('p', { className: 'soft small' }, 'It sends your browsers through AdSwatter. If AdSwatter is closed, they go straight to the internet as before.'))), go, note));
 }
 async function addList() {
   const v = await ask({ title: 'Add a filter list', text: 'Paste the address of a list. Only add lists you trust.', fields: [{ placeholder: 'Name' }, { placeholder: 'https://' }], ok: 'Add' });

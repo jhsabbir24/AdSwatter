@@ -10,9 +10,9 @@ const system = process.platform === 'win32' ? require('./win/system') : require(
 const PORT = 18450;
 const CLEANUP = process.argv.includes('--cleanup');
 const HIDDEN = process.argv.includes('--hidden');
-if (process.env.STILLWEB_DATA) app.setPath('userData', process.env.STILLWEB_DATA);
+if (process.env.ADSWATTER_DATA) app.setPath('userData', process.env.ADSWATTER_DATA);
 if (!CLEANUP && !app.requestSingleInstanceLock()) app.exit(0);
-app.setAppUserModelId('app.stillweb.desktop');
+app.setAppUserModelId('app.adswatter.desktop');
 
 const file = (name) => path.join(app.getPath('userData'), name);
 let win, tray, core, stats, settings, state, quitting = false;
@@ -82,7 +82,7 @@ async function startCore() {
   const before = await system.readProxy();
   const upstream = before.manual ? upstreamFrom(before.manual) : '';
   settings.data.upstreamProxy = upstream;
-  core = utilityProcess.fork(path.join(__dirname, 'core', 'process.js'), [], { serviceName: 'StillWeb filter', stdio: 'pipe' });
+  core = utilityProcess.fork(path.join(__dirname, 'core', 'process.js'), [], { serviceName: 'AdSwatter filter', stdio: 'pipe' });
   core.stdout.on('data', () => {});
   core.stderr.on('data', (d) => log(d));
   core.on('message', onCore);
@@ -94,7 +94,7 @@ async function startCore() {
     if (quitting) return;
     log('filter exited ' + code);
     if (restarts++ < 5) setTimeout(() => startCore().catch(fail), 1000);
-    else fail(new Error('The filter keeps stopping. Restart StillWeb.'));
+    else fail(new Error('The filter keeps stopping. Restart AdSwatter.'));
   });
   let roots = [];
   try { roots = system.trustedRoots().filter((pem) => pem.replace(/\s/g, '') !== ca.cert.replace(/\s/g, '')); } catch (e) { log(e); }
@@ -220,7 +220,7 @@ const api = {
     return ok;
   },
   async exportSettings() {
-    const r = await dialog.showSaveDialog(win, { defaultPath: 'StillWeb settings.json', filters: [{ name: 'Settings', extensions: ['json'] }] });
+    const r = await dialog.showSaveDialog(win, { defaultPath: 'AdSwatter settings.json', filters: [{ name: 'Settings', extensions: ['json'] }] });
     if (r.canceled) return false;
     const { setupDone, upstreamProxy, ...rest } = settings.data;
     fs.writeFileSync(r.filePath, JSON.stringify(rest, null, 2));
@@ -230,7 +230,7 @@ const api = {
     const r = await dialog.showOpenDialog(win, { filters: [{ name: 'Settings', extensions: ['json'] }], properties: ['openFile'] });
     if (r.canceled) return false;
     let data;
-    try { data = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')); } catch { throw new Error('That file is not a StillWeb settings file.'); }
+    try { data = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')); } catch { throw new Error('That file is not a AdSwatter settings file.'); }
     await change(data);
     return true;
   },
@@ -252,7 +252,7 @@ function pushStats() { statsTimer ??= setTimeout(() => { statsTimer = null; toWi
 // ---- window and tray ----
 function createWindow() {
   win = new BrowserWindow({
-    width: 1120, height: 720, minWidth: 960, minHeight: 620, show: false, frame: false, backgroundColor: '#0c0630', title: 'StillWeb',
+    width: 1120, height: 720, minWidth: 960, minHeight: 620, show: false, frame: false, backgroundColor: '#0c0630', title: 'AdSwatter',
     icon: path.join(__dirname, '../build/icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
@@ -273,9 +273,9 @@ function drawTray() {
   if (look === trayLook) return;
   trayLook = look;
   tray.setImage(nativeImage.createFromPath(path.join(__dirname, `../build/tray-${on ? 'on' : 'off'}.png`)));
-  tray.setToolTip(on ? `StillWeb is on. ${count.toLocaleString()} blocked today.` : 'StillWeb is off');
+  tray.setToolTip(on ? `AdSwatter is on. ${count.toLocaleString()} blocked today.` : 'AdSwatter is off');
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Open StillWeb', click: show },
+    { label: 'Open AdSwatter', click: show },
     { label: 'Protection', type: 'checkbox', checked: on, enabled: !!settings.data.setupDone, click: (i) => change({ enabled: i.checked }).catch(() => { trayLook = ''; drawTray(); show(); }) },
     { type: 'separator' },
     { label: 'Quit', click: () => (locked() ? show() : app.quit()) },

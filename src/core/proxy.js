@@ -217,7 +217,7 @@ class Core extends EventEmitter {
 }
 
 const createCA = () => mockttp.generateCACertificate({
-  subject: { commonName: 'StillWeb Personal Certificate', organizationName: 'StillWeb (made on this computer)' }, bits: 2048,
+  subject: { commonName: 'AdSwatter Personal Certificate', organizationName: 'AdSwatter (made on this computer)' }, bits: 2048,
 });
 
 module.exports = { Core, createCA, isBrowser };

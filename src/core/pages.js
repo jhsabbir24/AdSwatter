@@ -6,7 +6,7 @@ main{max-width:30rem;padding:2rem}h1{font-size:1.75rem;line-height:1.2;margin:0 
 
 module.exports = {
   threat: (host, link) => page('This site is on a scam list',
-    `<p><code>${esc(host)}</code> has been reported as a scam. StillWeb stopped it before it opened.</p><p><a href="javascript:history.back()">Go back</a></p>`,
+    `<p><code>${esc(host)}</code> has been reported as a scam. AdSwatter stopped it before it opened.</p><p><a href="javascript:history.back()">Go back</a></p>`,
     `<p><a href="${esc(link)}">Open it anyway</a></p>`),
   ad: (host, link) => page('This is an ad or tracking address',
     `<p>The page you are opening goes through <code>${esc(host)}</code>, which is on a filter list. This is common with ads, pop-ups and shopping links.</p><p><a href="javascript:history.back()">Go back</a></p>`,
@@ -16,7 +16,7 @@ module.exports = {
   failed: (host, error) => {
     const cert = /CERT|SELF_SIGNED|UNABLE_TO_VERIFY|ALTNAME/.test(error.code || '');
     return cert
-      ? page('This connection is not safe', `<p>The security certificate for <code>${esc(host)}</code> is not valid, so StillWeb did not connect.</p><p>Someone could be pretending to be this site, or the site has a problem.</p>`, `<p><code>${esc(error.code)}</code></p>`)
+      ? page('This connection is not safe', `<p>The security certificate for <code>${esc(host)}</code> is not valid, so AdSwatter did not connect.</p><p>Someone could be pretending to be this site, or the site has a problem.</p>`, `<p><code>${esc(error.code)}</code></p>`)
       : page("Can't reach this site", `<p><code>${esc(host)}</code> did not answer. Check the address and your internet connection.</p>`, `<p><code>${esc(error.code || error.message)}</code></p>`);
   },
 };

@@ -8,18 +8,18 @@ const fs = require('node:fs');
 const path = require('node:path');
 if (process.platform !== 'win32' || !process.env.CI) throw new Error('Only for a throwaway Windows computer');
 const installer = path.resolve(process.argv[2]);
-const folder = path.join(process.env.LOCALAPPDATA, 'Programs', 'stillweb');
-const exe = path.join(folder, 'StillWeb.exe');
+const folder = path.join(process.env.LOCALAPPDATA, 'Programs', 'adswatter');
+const exe = path.join(folder, 'AdSwatter.exe');
 const KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings';
 const OLD = 'http://old.example/old.pac';
 fs.mkdirSync('results', { recursive: true });
 const cmd = (file, ...a) => { const r = spawnSync(file, a, { encoding: 'utf8', timeout: 180000 }); return { code: r.status, out: (r.stdout || '') + (r.stderr || '') + (r.error || '') }; };
 const pac = () => (/AutoConfigURL\s+REG_SZ\s+(\S+)/.exec(cmd('reg', 'query', KEY, '/v', 'AutoConfigURL').out) || [])[1] || null;
-const certs = () => (cmd('certutil', '-user', '-store', 'Root').out.match(/CN=StillWeb Personal Certificate/g) || []).length > 0;
-const running = () => /StillWeb\.exe/i.test(cmd('tasklist', '/fi', 'imagename eq StillWeb.exe').out);
+const certs = () => (cmd('certutil', '-user', '-store', 'Root').out.match(/CN=AdSwatter Personal Certificate/g) || []).length > 0;
+const running = () => /AdSwatter\.exe/i.test(cmd('tasklist', '/fi', 'imagename eq AdSwatter.exe').out);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (f, ms = 30000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await f()) return true; await wait(500); } return false; };
-const kill = async () => { cmd('taskkill', '/f', '/im', 'StillWeb.exe', '/t'); await wait(1500); };
+const kill = async () => { cmd('taskkill', '/f', '/im', 'AdSwatter.exe', '/t'); await wait(1500); };
 let bad = 0;
 async function step(name, f) {
   const t = Date.now();
@@ -51,7 +51,7 @@ async function browse(channel, urls) {
   await b.close();
   const failed = notes.filter((n) => / ERROR /.test(n)).length;
   assert.ok(failed <= 1, notes.join(''));
-  assert.ok(notes.some((n) => /cert by "StillWeb/.test(n)), 'not filtered:' + notes.join(''));
+  assert.ok(notes.some((n) => /cert by "AdSwatter/.test(n)), 'not filtered:' + notes.join(''));
   return notes.join('');
 }
 
@@ -131,9 +131,9 @@ async function browse(channel, urls) {
     assert.ok(await until(() => !fs.existsSync(exe), 60000), 'files gone');
     assert.equal(pac(), OLD); assert.equal(certs(), false, 'certificate gone');
     const run = cmd('reg', 'query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run').out;
-    assert.ok(!/stillweb/i.test(run), run);
+    assert.ok(!/adswatter/i.test(run), run);
   });
-  try { fs.copyFileSync(path.join(process.env.APPDATA, 'stillweb', 'log.txt'), 'results/app-log.txt'); console.log('--- app log\n' + fs.readFileSync('results/app-log.txt', 'utf8').slice(-6000)); } catch (e) { console.log('no app log', e.message); }
+  try { fs.copyFileSync(path.join(process.env.APPDATA, 'adswatter', 'log.txt'), 'results/app-log.txt'); console.log('--- app log\n' + fs.readFileSync('results/app-log.txt', 'utf8').slice(-6000)); } catch (e) { console.log('no app log', e.message); }
   try { console.log('--- Windows questions\n' + fs.readFileSync('results/dialogs.txt', 'utf8').slice(0, 3000)); } catch {}
   clicker.kill();
   console.log(bad ? `${bad} FAILED` : 'ALL PASSED');

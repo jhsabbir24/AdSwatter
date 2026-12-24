@@ -90,9 +90,11 @@ button#shield:hover { scale: 1.03; } button#shield:active { scale: .98; }
 #shield canvas { width: 100%; height: 100%; display: block; }
 #shield.off { filter: drop-shadow(0 0 10px rgba(91,59,240,.3)); }
 .mark { position: absolute; inset: 0; display: grid; place-content: center; }
-.mark::before { content: "ADS"; font: 800 54px/1 "Segoe UI Variable Display", "Segoe UI", Inter, sans-serif; letter-spacing: .02em; text-shadow: 0 2px 12px rgba(10,0,50,.5); transition: opacity .4s; }
-.mark::after { content: ""; position: absolute; left: 50%; top: 50%; width: 168px; height: 6px; margin: -3px 0 0 -84px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 3px #5a46e2; transform: rotate(-24deg); transition: transform .5s var(--spring), opacity .3s; }
-.off .mark::before { opacity: .55; } .off .mark::after { transform: rotate(-24deg) scaleX(0); opacity: 0; }
+.mark::before { content: "AD"; translate: 24px 50px; font: 800 50px/1 "Segoe UI Variable Display", "Segoe UI", Inter, sans-serif; letter-spacing: .02em; text-shadow: 0 2px 12px rgba(10,0,50,.5); transition: opacity .4s; }
+.mark svg { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 20% 80%; animation: swat .7s var(--spring); transition: transform .5s var(--spring), opacity .3s; }
+@keyframes swat { from { transform: rotate(-55deg); } }
+.off .mark::before { opacity: .55; } .off .mark svg { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 20% 80%; animation: swat .7s var(--spring); transition: transform .5s var(--spring), opacity .3s; }
+@keyframes swat { from { transform: rotate(-55deg); } }
 .says { width: 440px; } .says .line { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .status { font-size: 34px; }
 .big-switch { width: 76px; height: 40px; border-radius: 20px; } .big-switch::before { left: 3px; top: 3px; width: 32px; height: 32px; border-radius: 16px; } .big-switch:checked::before { transform: translateX(36px); }

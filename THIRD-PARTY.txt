@@ -1,4 +1,4 @@
-StillWeb includes the open source software below.
+AdSwatter includes the open source software below.
 Filter lists are downloaded separately and keep their own licences.
 
 ======================================================================

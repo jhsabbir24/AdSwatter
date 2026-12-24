@@ -1,12 +1,12 @@
 name: Windows
 on:
   push:
+    branches: [windows-test]
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   windows:
-    if: github.ref_name != 'results'
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
@@ -19,7 +19,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          if ls installer/part-* >/dev/null 2>&1; then cat installer/part-* > dist/setup.exe; else npm run dist && cp dist/StillWeb-Setup-*.exe dist/setup.exe; fi
+          if ls installer/part-* >/dev/null 2>&1; then cat installer/part-* > dist/setup.exe; else npm run dist && cp dist/AdSwatter-Setup-*.exe dist/setup.exe; fi
           sha256sum dist/setup.exe
       - run: node test/windows/run.js dist/setup.exe
       - name: Keep the pictures
