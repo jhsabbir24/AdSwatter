@@ -1,0 +1,324 @@
+'use strict';
+const { app, BrowserWindow, Tray, Menu, ipcMain, dialog, nativeImage, nativeTheme, safeStorage, shell, utilityProcess, Notification } = require('electron');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { Store, Stats } = require('./store');
+const defaults = require('./core/defaults');
+const system = process.platform === 'win32' ? require('./win/system') : require('./win/system.pretend');
+
+const PORT = 18450;
+const CLEANUP = process.argv.includes('--cleanup');
+const HIDDEN = process.argv.includes('--hidden');
+if (process.env.STILLWEB_DATA) app.setPath('userData', process.env.STILLWEB_DATA);
+if (!CLEANUP && !app.requestSingleInstanceLock()) app.exit(0);
+app.setAppUserModelId('app.stillweb.desktop');
+
+const file = (name) => path.join(app.getPath('userData'), name);
+let win, tray, core, stats, settings, state, quitting = false;
+let unlockedUntil = 0;
+const status = { ready: false, busy: false, rules: 0, lists: [], failed: [], port: 0, error: null, other: null, cert: false };
+
+const config = () => ({ ...settings.data, enabled: settings.data.enabled && settings.data.setupDone });
+const pacUrl = () => `http://127.0.0.1:${status.port}/proxy.pac`;
+const isOurs = (url) => /^http:\/\/127\.0\.0\.1:\d+\/proxy\.pac$/.test(url || '');
+
+// ---- what this app changes in Windows ----
+async function connect() {
+  const now = await system.readProxy();
+  if (!isOurs(now.pac)) { state.data.previousPac = now.pac; state.save(); }
+  await system.setPac(pacUrl());
+}
+async function disconnect() {
+  const now = await system.readProxy();
+  if (!isOurs(now.pac)) return; // someone else has changed it since: leave it alone
+  await system.setPac(state.data.previousPac || null);
+}
+async function removeEverything() {
+  await disconnect();
+  let pem = null;
+  try { pem = fs.readFileSync(file('certificate.pem'), 'utf8'); } catch {}
+  let removed = true;
+  if (pem) removed = await system.removeCert(pem);
+  if (removed) for (const f of ['certificate.pem', 'certificate.key']) fs.rmSync(file(f), { force: true });
+  app.setLoginItemSettings({ openAtLogin: false });
+  return removed;
+}
+
+// ---- this computer's own certificate ----
+function readCA() {
+  try {
+    const key = safeStorage.decryptString(fs.readFileSync(file('certificate.key')));
+    return { cert: fs.readFileSync(file('certificate.pem'), 'utf8'), key };
+  } catch { return null; }
+}
+async function ensureCA() {
+  const have = readCA();
+  if (have) return have;
+  const { createCA } = require('./core/proxy');
+  const ca = await createCA();
+  // The key is locked to this Windows account, so another account can't read it.
+  if (!safeStorage.isEncryptionAvailable()) throw new Error("Windows can't protect the certificate key on this computer");
+  fs.mkdirSync(app.getPath('userData'), { recursive: true });
+  fs.writeFileSync(file('certificate.key'), safeStorage.encryptString(ca.key), { mode: 0o600 });
+  fs.writeFileSync(file('certificate.pem'), ca.cert);
+  return { cert: ca.cert, key: ca.key };
+}
+
+// ---- the filter process ----
+const waiting = new Map();
+let nextCall = 1;
+function ask(action, data) {
+  return new Promise((resolve, reject) => {
+    if (!core) return reject(new Error('The filter is not running'));
+    const id = nextCall++;
+    waiting.set(id, { resolve, reject });
+    core.postMessage({ id, action, data });
+  });
+}
+let restarts = 0;
+async function startCore() {
+  const ca = await ensureCA();
+  const before = await system.readProxy();
+  const upstream = before.manual ? upstreamFrom(before.manual) : '';
+  settings.data.upstreamProxy = upstream;
+  core = utilityProcess.fork(path.join(__dirname, 'core', 'process.js'), [], { serviceName: 'StillWeb filter', stdio: 'pipe' });
+  core.stdout.on('data', () => {});
+  core.stderr.on('data', (d) => log(d));
+  core.on('message', onCore);
+  core.on('exit', (code) => {
+    core = null;
+    status.ready = false;
+    for (const w of waiting.values()) w.reject(new Error('The filter stopped'));
+    waiting.clear();
+    if (quitting) return;
+    log('filter exited ' + code);
+    if (restarts++ < 5) setTimeout(() => startCore().catch(fail), 1000);
+    else fail(new Error('The filter keeps stopping. Restart StillWeb.'));
+  });
+  let roots = [];
+  try { roots = system.trustedRoots().filter((pem) => pem.replace(/\s/g, '') !== ca.cert.replace(/\s/g, '')); } catch (e) { log(e); }
+  const r = await ask('start', { dir: app.getPath('userData'), config: config(), ca, port: PORT, extraCAs: roots });
+  status.port = r.port;
+  applyLists(r);
+  status.ready = true;
+  status.error = null;
+  if (config().enabled) await connect();
+  setTimeout(() => { restarts = 0; }, 60000).unref?.();
+  push();
+}
+// "http=host:port;https=host:port" or plain "host:port"
+function upstreamFrom(server) {
+  const parts = Object.fromEntries(server.split(';').map((p) => (p.includes('=') ? p.split('=') : ['all', p])));
+  const host = parts.https || parts.all || parts.http;
+  return host ? 'http://' + host.replace(/^\w+:\/\//, '') : '';
+}
+function applyLists(r) {
+  if (!r) return;
+  status.rules = r.rules;
+  status.lists = r.lists;
+  status.failed = r.failed;
+}
+function onCore(m) {
+  if (m.id) {
+    const w = waiting.get(m.id);
+    waiting.delete(m.id);
+    if (w) m.error ? w.reject(new Error(m.error)) : w.resolve(m.result);
+  } else if (m.type === 'requests') {
+    stats.add(m.data);
+    const threat = m.data.find((e) => e.by === 'threats' && e.type === 'main_frame');
+    if (threat && Notification.isSupported()) new Notification({ title: 'Scam site stopped', body: threat.host }).show();
+    pushStats();
+  } else if (m.type === 'busy') { status.busy = m.data; push(); }
+  else if (m.type === 'lists') { applyLists(m.data); push(); }
+  else if (m.type === 'hide') {
+    const lines = settings.data.rules.split('\n').filter(Boolean);
+    if (!lines.includes(m.data.rule)) change({ rules: [...lines, m.data.rule].join('\n') }).catch(fail);
+  } else if (m.type === 'log') log(m.data);
+}
+function log(text) { try { const f = file('log.txt'); if (fs.existsSync(f) && fs.statSync(f).size > 1e6) fs.rmSync(f); fs.appendFileSync(f, `${new Date().toISOString()} ${text}\n`); } catch {} }
+function fail(e) { log(e.stack || e); status.error = e.message; push(); }
+
+// ---- settings ----
+const FAMILY = ['parental', 'safeSearch', 'blockPrograms', 'parentalBlock', 'parentalAllow'];
+const locked = () => !!state.data.password && Date.now() > unlockedUntil;
+function needsUnlock(patch) {
+  return locked() && (Object.keys(patch).some((k) => FAMILY.includes(k)) || patch.enabled === false || 'allowedSites' in patch || 'excludedHosts' in patch || ['filterHttps', 'adBlocking', 'tracking', 'browsingSecurity'].some((k) => patch[k] === false));
+}
+const cleanSite = (s) => { try { return new URL(/^\w+:\/\//.test(s) ? s : 'http://' + s).hostname.replace(/^(\*\.|www\.)+/, ''); } catch { return ''; } };
+function checked(patch) {
+  const out = {};
+  for (const [k, v] of Object.entries(patch)) {
+    if (!(k in defaults) || k === 'upstreamProxy') continue;
+    const d = defaults[k];
+    if (Array.isArray(d) !== Array.isArray(v) || typeof d !== typeof v || v === null) continue;
+    if (['allowedSites', 'excludedHosts', 'parentalBlock', 'parentalAllow'].includes(k)) out[k] = [...new Set(v.map((s) => cleanSite(String(s))).filter(Boolean))];
+    else if (k === 'customLists') out[k] = v.filter((l) => l && /^https:\/\/\S+$/.test(l.url)).map((l) => ({ url: l.url, name: String(l.name || l.url), about: 'Added by you.' }));
+    else if (k === 'cookieMinutes') out[k] = Math.max(0, Math.min(525600, Math.round(v) || 0));
+    else if (k === 'userscripts') out[k] = v.filter((s) => s && typeof s.code === 'string').map((s) => ({ enabled: !!s.enabled, name: String(s.name || 'Untitled script'), code: s.code }));
+    else out[k] = v;
+  }
+  return out;
+}
+async function change(patch) {
+  patch = checked(patch || {});
+  if (needsUnlock(patch)) throw new Error('LOCKED');
+  Object.assign(settings.data, patch);
+  settings.save();
+  if ('enabled' in patch && settings.data.setupDone && status.ready) await (patch.enabled ? connect() : disconnect());
+  push();
+  if (core && status.ready) applyLists(await ask('config', config()));
+  push();
+}
+
+const api = {
+  get: () => snapshot(),
+  change: ({ patch }) => change(patch),
+  async setup() {
+    if (!status.ready) throw new Error('Still getting ready. Try again in a moment.');
+    if (!status.rules) { applyLists(await ask('update')); if (!status.rules) throw new Error("The filter lists didn't download. Check your internet connection and try again."); }
+    const { cert } = readCA();
+    if (!system.hasCert(cert)) await system.addCert(cert);
+    status.cert = system.hasCert(cert);
+    if (!status.cert) throw new Error('Windows did not add the certificate. Try again and choose Yes when Windows asks.');
+    settings.data.setupDone = true;
+    settings.data.enabled = true;
+    settings.save();
+    await ask('config', config());
+    await connect();
+    if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: true, args: ['--hidden'] });
+    push();
+  },
+  async undo() {
+    if (locked()) throw new Error('LOCKED');
+    settings.data.setupDone = false;
+    settings.save();
+    const removed = await removeEverything();
+    status.cert = !removed;
+    if (core) await ask('config', config());
+    push();
+    if (!removed) throw new Error('Proxy settings are back to normal, but Windows kept the certificate. Try again and choose Yes.');
+    // A new certificate will be needed if protection is turned on again.
+    app.relaunch(); quitting = true; app.exit(0);
+  },
+  update: async () => { applyLists(await ask('update')); push(); },
+  recent: ({ after = 0 }) => stats.recent.filter((e) => e.id > after).slice(-300),
+  startup: ({ on }) => { app.setLoginItemSettings({ openAtLogin: !!on, args: ['--hidden'] }); push(); },
+  resetStats: () => { stats.reset(); pushStats(); },
+  async password({ next }) {
+    if (locked()) throw new Error('LOCKED');
+    if (!next) state.data.password = null;
+    else { const salt = crypto.randomBytes(16); state.data.password = salt.toString('hex') + ':' + crypto.scryptSync(next, salt, 32).toString('hex'); }
+    unlockedUntil = Date.now() + 300000;
+    state.save(); push();
+  },
+  async unlock({ password }) {
+    await new Promise((r) => setTimeout(r, 400));
+    const [salt, hash] = state.data.password.split(':');
+    const ok = crypto.timingSafeEqual(crypto.scryptSync(String(password), Buffer.from(salt, 'hex'), 32), Buffer.from(hash, 'hex'));
+    if (ok) { unlockedUntil = Date.now() + 300000; push(); }
+    return ok;
+  },
+  async exportSettings() {
+    const r = await dialog.showSaveDialog(win, { defaultPath: 'StillWeb settings.json', filters: [{ name: 'Settings', extensions: ['json'] }] });
+    if (r.canceled) return false;
+    const { setupDone, upstreamProxy, ...rest } = settings.data;
+    fs.writeFileSync(r.filePath, JSON.stringify(rest, null, 2));
+    return true;
+  },
+  async importSettings() {
+    const r = await dialog.showOpenDialog(win, { filters: [{ name: 'Settings', extensions: ['json'] }], properties: ['openFile'] });
+    if (r.canceled) return false;
+    let data;
+    try { data = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')); } catch { throw new Error('That file is not a StillWeb settings file.'); }
+    await change(data);
+    return true;
+  },
+  window: ({ action }) => { if (action === 'close') win.close(); else if (action === 'minimize') win.minimize(); else if (action === 'maximize') win.isMaximized() ? win.unmaximize() : win.maximize(); },
+};
+
+function snapshot() {
+  const { upstreamProxy, ...rest } = settings.data;
+  return {
+    config: rest, status: { ...status }, stats: stats.summary(), version: app.getVersion(),
+    startup: app.getLoginItemSettings({ args: ['--hidden'] }).openAtLogin, hasPassword: !!state.data.password, locked: locked(),
+  };
+}
+const toWindow = (channel, data) => { if (win && !win.isDestroyed()) win.webContents.send(channel, data); };
+function push() { toWindow('state', snapshot()); drawTray(); }
+let statsTimer;
+function pushStats() { statsTimer ??= setTimeout(() => { statsTimer = null; toWindow('stats', stats.summary()); drawTray(); }, 400); }
+
+// ---- window and tray ----
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1120, height: 720, minWidth: 960, minHeight: 620, show: false, frame: false, backgroundColor: '#0c0630', title: 'StillWeb',
+    icon: path.join(__dirname, '../build/icon.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
+  });
+  win.loadFile(path.join(__dirname, 'ui/index.html'));
+  win.once('ready-to-show', () => { if (!HIDDEN || !settings.data.setupDone) win.show(); });
+  win.on('close', (e) => { if (!quitting) { e.preventDefault(); win.hide(); } });
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+}
+const show = () => { if (!win || win.isDestroyed()) createWindow(); win.show(); win.focus(); };
+let trayLook = '';
+function drawTray() {
+  if (!tray) return;
+  const on = config().enabled && status.ready;
+  const blocked = stats.summary().today;
+  const count = blocked.ads + blocked.trackers;
+  const look = `${on}|${count}|${settings.data.setupDone}`;
+  if (look === trayLook) return;
+  trayLook = look;
+  tray.setImage(nativeImage.createFromPath(path.join(__dirname, `../build/tray-${on ? 'on' : 'off'}.png`)));
+  tray.setToolTip(on ? `StillWeb is on. ${count.toLocaleString()} blocked today.` : 'StillWeb is off');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Open StillWeb', click: show },
+    { label: 'Protection', type: 'checkbox', checked: on, enabled: !!settings.data.setupDone, click: (i) => change({ enabled: i.checked }).catch(() => { trayLook = ''; drawTray(); show(); }) },
+    { type: 'separator' },
+    { label: 'Quit', click: () => (locked() ? show() : app.quit()) },
+  ]));
+}
+
+app.on('second-instance', show);
+app.on('window-all-closed', () => {});
+app.on('before-quit', (e) => {
+  if (quitting) return;
+  e.preventDefault();
+  quitting = true;
+  stats?.store.save();
+  Promise.resolve(CLEANUP ? null : disconnect()).catch(log).finally(() => { core?.kill(); app.exit(0); });
+});
+
+app.whenReady().then(async () => {
+  if (process.platform === 'linux') safeStorage.setUsePlainTextEncryption(true); // development only
+  settings = new Store(file('settings.json'), { ...defaults, setupDone: false });
+  state = new Store(file('state.json'), { previousPac: null, password: null });
+  if (CLEANUP) {
+    await removeEverything().catch(log);
+    quitting = true;
+    return app.exit(0);
+  }
+  stats = new Stats(file('stats.json'));
+  nativeTheme.themeSource = 'dark';
+  Menu.setApplicationMenu(null);
+  // Left over from a crash: put Windows back before anything else.
+  await disconnect().catch(log);
+  for (const [name, fn] of Object.entries(api)) {
+    ipcMain.handle(name, async (e, args = {}) => {
+      if (e.senderFrame.url.split('#')[0].split('?')[0] !== require('node:url').pathToFileURL(path.join(__dirname, 'ui/index.html')).href) throw new Error('refused');
+      try { return { ok: true, value: await fn(args) }; } catch (err) { return { ok: false, error: err.message }; }
+    });
+  }
+  tray = new Tray(nativeImage.createFromPath(path.join(__dirname, '../build/tray-off.png')));
+  tray.on('click', show);
+  createWindow();
+  drawTray();
+  system.otherBlocker().then((name) => { status.other = name; push(); });
+  await startCore();
+  status.cert = system.hasCert(readCA().cert);
+  if (settings.data.setupDone && !status.cert) { settings.data.setupDone = false; settings.save(); await disconnect(); await ask('config', config()); }
+  push();
+}).catch(fail);

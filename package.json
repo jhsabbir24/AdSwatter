@@ -1,0 +1,67 @@
+{
+  "name": "stillweb",
+  "version": "0.2.1",
+  "description": "Blocks ads and trackers in every browser. No account, no subscription.",
+  "main": "src/main.js",
+  "scripts": {
+    "bundle": "node scripts/bundle.js",
+    "start": "npm run bundle && electron .",
+    "test": "npm run bundle && node --test --test-force-exit test/filter.test.js test/app.test.js",
+    "dist": "npm run bundle && node scripts/licences.js && node scripts/dist.js"
+  },
+  "author": "StillWeb",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@ghostery/adblocker": "2.20.3",
+    "koffi": "3.5.1",
+    "mockttp": "4.8.0",
+    "tldts-experimental": "7.6.10"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "@ghostery/adblocker-extended-selectors": "2.20.3"
+  },
+  "productName": "StillWeb",
+  "private": true,
+  "build": {
+    "appId": "app.stillweb.desktop",
+    "productName": "StillWeb",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**",
+      "build/icon.png",
+      "build/tray-*.png",
+      "THIRD-PARTY.txt",
+      "!**/*.map",
+      "!**/*.d.ts",
+      "!src/core/client.js",
+      "!src/win/system.pretend.js"
+    ],
+    "asarUnpack": [
+      "**/*.node"
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "include": "build/installer.nsh",
+      "artifactName": "StillWeb-Setup-${version}.exe",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": null
+  }
+}
