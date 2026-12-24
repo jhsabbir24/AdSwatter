@@ -12,7 +12,7 @@ const exe = process.env.CHROME || '/usr/bin/google-chrome';
 
 const TIMEOUT = 8000;
 let world, core, browser, ctx, events, dir;
-const config = () => ({ ...structuredClone(defaults), upstreamProxy: world.proxy, rules: 'news.example.com##.promo-box\n||threat-free.test^' });
+const config = () => ({ ...structuredClone(defaults), upstreamProxy: world.proxy, rules: 'news.example.com##.zz:has(.q:matches-css-before(content:/^a$/))\nnews.example.com##.promo-box\n||threat-free.test^' });
 
 test.before(async () => {
   world = await createWorld();

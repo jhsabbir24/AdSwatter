@@ -5,7 +5,7 @@ const { PassThrough } = require('node:stream');
 const { finished } = require('node:stream/promises');
 const steps = require('mockttp/dist/rules/requests/request-step-impls');
 const { writeHead } = require('mockttp/dist/util/request-utils');
-const { headMarkup, HtmlInjector, decoder, relaxCsp } = require('./inject');
+const { oneByOne, headMarkup, HtmlInjector, decoder, relaxCsp } = require('./inject');
 const R = require('./rules');
 const pages = require('./pages');
 
@@ -197,7 +197,7 @@ function createStep(core) {
       let htmlFilters = [];
       if (cosmetic) {
         const c = engine.getCosmeticsFilters({ url: url.href, hostname: url.hostname, domain: R.siteOf(url.hostname), getRulesFromDOM: false });
-        if (c.active !== false) { scripts.push(...c.scripts); styles = c.styles; extended = c.extended || []; }
+        if (c.active !== false) { scripts.push(...c.scripts); styles = oneByOne(c.styles); extended = c.extended || []; }
         htmlFilters = engine.getHtmlFilters(core.filters.request({ url: url.href, sourceUrl: source, type }));
       }
       const later = [];
@@ -249,7 +249,7 @@ function createStep(core) {
         classes: strings(msg.classes), ids: strings(msg.ids), hrefs: strings(msg.hrefs),
         getBaseRules: false, getInjectionRules: false, getExtendedRules: false, getRulesFromHostname: false, getRulesFromDOM: true,
       });
-      return reply(200, JSON.stringify({ styles: c.styles }), { 'content-type': 'application/json' });
+      return reply(200, JSON.stringify({ styles: oneByOne(c.styles) }), { 'content-type': 'application/json' });
     }
   };
 }

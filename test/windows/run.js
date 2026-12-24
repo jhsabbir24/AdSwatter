@@ -38,18 +38,20 @@ async function browse(channel, urls) {
     const ctx = await b.newContext(); const p = await ctx.newPage(); const errors = [];
     p.on('pageerror', (e) => errors.push(e.message.slice(0, 80)));
     let direct = 0;
-    try { const c = await plain.newContext(); const q = await c.newPage(); await q.goto(u, { waitUntil: 'domcontentloaded', timeout: 45000 }); await q.waitForTimeout(6000); direct = await q.evaluate(() => document.body.innerText.length); await q.screenshot({ path: `results/${channel}-${new URL(u).hostname}-direct.png` }); await c.close(); } catch {}
+    const other = (async () => { try { const c = await plain.newContext(); const q = await c.newPage(); await q.goto(u, { waitUntil: 'domcontentloaded', timeout: 45000 }); await q.waitForTimeout(6000); direct = await q.evaluate(() => document.body.innerText.length); await q.screenshot({ path: `results/${channel}-${new URL(u).hostname}-direct.png` }); await c.close(); } catch {} })();
     try {
       const id = Math.max(0, ...(await still('recent', { after: 0 })).value.map((e) => e.id));
       const before = (await still('get')).value.stats.total;
       const r = await p.goto(u, { waitUntil: 'domcontentloaded', timeout: 45000 });
       await p.waitForTimeout(6000);
       const sec = await r.securityDetails();
+      await other;
       const after = (await still('get')).value.stats.total;
       const name = `${channel}-${new URL(u).hostname}`;
       await p.screenshot({ path: `results/${name}.png` });
       notes.push(`\n   ${u} ${r.status()} cert by "${sec?.issuer}" blocked ads ${after.ads - before.ads} trackers ${after.trackers - before.trackers}; title "${(await p.title()).slice(0, 60)}"; text ${(await p.evaluate(() => document.body.innerText.length))}, without the filter ${direct}; errors ${errors.length} ${errors[0] || ''}\n      blocked: ${[...new Set((await still('recent', { after: id })).value.filter((e) => e.action === 'blocked').map((e) => e.type + ' ' + e.url.replace(/^https?:\/\//, '').split('?')[0].slice(0, 70)))].join(' ; ').slice(0, 2500)}`);
     } catch (e) { notes.push(`\n   ${u} ERROR ${e.message.split('\n')[0]}`); }
+    await other;
     await ctx.close();
   }
   await b.close();

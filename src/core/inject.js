@@ -10,6 +10,23 @@ const asciiCss = (s) => s.replace(/[^\x00-\x7f]/gu, (c) => '\\' + c.codePointAt(
 const safeScript = (s) => asciiJs(s).replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
 const safeStyle = (s) => asciiCss(s).replace(/<\/(style)/gi, '<\\/$1');
 
+// Browsers drop a whole rule when one selector in it is wrong, so every selector gets a rule of
+// its own. One with an open bracket or quote would swallow the rules after it: leave it out.
+function closed(s) {
+  const open = [];
+  let quote = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '\\') i++;
+    else if (quote) { if (c === quote) quote = ''; }
+    else if (c === '"' || c === "'") quote = c;
+    else if (c === '(' || c === '[') open.push(c);
+    else if ((c === ')' && open.pop() !== '(') || (c === ']' && open.pop() !== '[')) return false;
+  }
+  return !quote && !open.length;
+}
+const oneByOne = (styles) => styles.replace(/((?:[^\n]*,\n)+[^\n]*?)( \{[^{}\n]*\})(?=\n|$)/g, (_all, selectors, body) => selectors.split(',\n').filter(closed).map((s) => s + body).join('\n'));
+
 function headMarkup({ nonce, styles, scripts, later = [] }) {
   const n = nonce ? ` nonce="${nonce}"` : '';
   // Each scriptlet gets its own function so one failure can't stop the next.
@@ -111,4 +128,4 @@ function relaxCsp(value, nonce, connectUrl) {
   }).join(', ');
 }
 
-module.exports = { headMarkup, HtmlInjector, decoder, relaxCsp };
+module.exports = { oneByOne, headMarkup, HtmlInjector, decoder, relaxCsp };
