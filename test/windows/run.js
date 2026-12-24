@@ -32,11 +32,15 @@ const still = (n, a) => page.evaluate(([x, y]) => window.still[x](y), [n, a]);
 
 async function browse(channel, urls) {
   const b = await chromium.launch({ channel, headless: false });
+  const plain = await chromium.launch({ channel, headless: false, args: ['--no-proxy-server'] });
   const notes = [];
   for (const u of urls) {
     const ctx = await b.newContext(); const p = await ctx.newPage(); const errors = [];
     p.on('pageerror', (e) => errors.push(e.message.slice(0, 80)));
+    let direct = 0;
+    try { const c = await plain.newContext(); const q = await c.newPage(); await q.goto(u, { waitUntil: 'domcontentloaded', timeout: 45000 }); await q.waitForTimeout(6000); direct = await q.evaluate(() => document.body.innerText.length); await q.screenshot({ path: `results/${channel}-${new URL(u).hostname}-direct.png` }); await c.close(); } catch {}
     try {
+      const id = Math.max(0, ...(await still('recent', { after: 0 })).value.map((e) => e.id));
       const before = (await still('get')).value.stats.total;
       const r = await p.goto(u, { waitUntil: 'domcontentloaded', timeout: 45000 });
       await p.waitForTimeout(6000);
@@ -44,11 +48,12 @@ async function browse(channel, urls) {
       const after = (await still('get')).value.stats.total;
       const name = `${channel}-${new URL(u).hostname}`;
       await p.screenshot({ path: `results/${name}.png` });
-      notes.push(`\n   ${u} ${r.status()} cert by "${sec?.issuer}" blocked ads ${after.ads - before.ads} trackers ${after.trackers - before.trackers}; title "${(await p.title()).slice(0, 60)}"; text ${(await p.evaluate(() => document.body.innerText.length))}; errors ${errors.length} ${errors[0] || ''}`);
+      notes.push(`\n   ${u} ${r.status()} cert by "${sec?.issuer}" blocked ads ${after.ads - before.ads} trackers ${after.trackers - before.trackers}; title "${(await p.title()).slice(0, 60)}"; text ${(await p.evaluate(() => document.body.innerText.length))}, without the filter ${direct}; errors ${errors.length} ${errors[0] || ''}\n      blocked: ${[...new Set((await still('recent', { after: id })).value.filter((e) => e.action === 'blocked').map((e) => e.type + ' ' + e.url.replace(/^https?:\/\//, '').split('?')[0].slice(0, 70)))].join(' ; ').slice(0, 2500)}`);
     } catch (e) { notes.push(`\n   ${u} ERROR ${e.message.split('\n')[0]}`); }
     await ctx.close();
   }
   await b.close();
+  await plain.close();
   const failed = notes.filter((n) => / ERROR /.test(n)).length;
   assert.ok(failed <= 1, notes.join(''));
   assert.ok(notes.some((n) => /cert by "AdSwatter/.test(n)), 'not filtered:' + notes.join(''));
@@ -73,7 +78,7 @@ async function browse(channel, urls) {
     assert.equal(s.startup, true, 'starts with Windows');
     return `${s.status.rules} rules, failed lists ${JSON.stringify(s.status.failed)}`;
   });
-  const SITES = ['https://www.youtube.com/watch?v=aqz-KE-bpKQ', 'https://www.google.com/search?q=best+laptop+deals', 'https://www.bing.com/search?q=buy+shoes', 'https://www.prothomalo.com/', 'https://www.thedailystar.net/', 'https://www.bbc.com/news', 'https://www.cnn.com/', 'https://www.forbes.com/', 'https://www.facebook.com/', 'https://github.com/', 'https://www.fda.gov/', 'https://www.speedtest.net/', 'https://en.wikipedia.org/wiki/Ad_blocking', 'http://neverssl.com/'];
+  const SITES = ['https://www.youtube.com/watch?v=aqz-KE-bpKQ', 'https://www.google.com/search?q=best+laptop+deals', 'https://www.bing.com/search?q=buy+shoes', 'https://www.prothomalo.com/', 'https://www.thedailystar.net/', 'https://www.bbc.com/news', 'https://www.cnn.com/', 'https://www.forbes.com/', 'https://www.facebook.com/', 'https://github.com/', 'https://www.fda.gov/', 'https://www.speedtest.net/', 'https://en.wikipedia.org/wiki/Ad_blocking', 'https://www.amazon.com/', 'https://www.reddit.com/r/programming/', 'https://www.daraz.com.bd/', 'https://www.linkedin.com/', 'https://stackoverflow.com/questions', 'https://www.espncricinfo.com/', 'http://neverssl.com/'];
   await step('real sites in Chrome', () => browse('chrome', SITES));
   await step('real sites in Edge', () => browse('msedge', SITES.slice(0, 5)));
   await step('a bad certificate still gives the browser warning', async () => {
@@ -82,7 +87,7 @@ async function browse(channel, urls) {
       for (const u of ['https://self-signed.badssl.com/', 'https://expired.badssl.com/']) {
         const p = await b.newPage(); let m = 'opened';
         try { await p.goto(u, { timeout: 45000 }); } catch (e) { m = e.message.split('\n')[0]; }
-        assert.match(m, /ERR_CERT/, u);
+        assert.match(m, /ERR_CERT/, u + ' ' + m);
       }
       const p = await b.newPage(); await p.goto('https://incomplete-chain.badssl.com/').catch((e) => console.log('   incomplete chain:', e.message.split('\n')[0])); console.log('   incomplete chain page:', p.url());
     } finally { await b.close(); }

@@ -105,6 +105,8 @@ class Filters {
     const r = this.engine.match(this.request(details));
     if (r.rewrite && r.rewrite.url) return { rewrite: r.rewrite.url };
     if (!r.match) return null;
+    // Opening a page is only stopped when its whole site is listed, not for a word in its address.
+    if (details.type === 'main_frame' && !(r.filter && r.filter.isHostnameAnchor() && !r.filter.getFilter())) return null;
     const by = r.filter && this.trackerIds.has(r.filter.getId()) ? 'trackers' : 'ads';
     if (by === 'ads' ? config.adBlocking === false : config.tracking === false) return null;
     return { by, redirect: r.redirect };

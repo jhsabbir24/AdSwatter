@@ -237,12 +237,22 @@ test('odd pages: no charset in the header, cut short, empty redirect, base addre
 
 test('a link through an ad company explains itself and can be opened', async () => {
   const page = await ctx.newPage();
-  assert.equal((await page.goto('https://click.linksynergy.com/deeplink?id=1')).status(), 403);
+  assert.equal((await page.goto('https://ad.doubleclick.net/click?id=1')).status(), 403);
   assert.match(await page.textContent('h1'), /ad or tracking/);
   await page.click('text=Open it anyway');
-  await page.waitForURL('https://click.linksynergy.com/deeplink?id=1');
+  await page.waitForURL('https://ad.doubleclick.net/click?id=1');
   assert.equal(await page.textContent('#title'), 'বাংলা news é');
   core.threatPasses.clear();
+});
+
+test('ordinary addresses are not taken for ads', () => {
+  const page = 'https://www.youtube.com/watch?v=a';
+  for (const [url, type] of [
+    ['https://www.google.com/search?q=best+laptop+deals', 'main_frame'], ['https://www.example.com/ads/adserver/banner_ad.html', 'main_frame'],
+    ['https://www.youtube.com/s/desktop/9d8f/jsbin/desktop_polymer.vflset/desktop_polymer.js', 'script'],
+    ['https://www.youtube.com/s/desktop/9d8f/cssbin/www-main-desktop-watch-page-skeleton.css', 'stylesheet'],
+    ['https://en.wikipedia.org/w/load.php?modules=codex&skin=vector-2022&x=de', 'stylesheet'], ['https://example.org/default/index.js', 'script'],
+  ]) assert.equal(core.filters.match({ url, sourceUrl: type === 'main_frame' ? url : page, type }, core.config), null, url);
 });
 
 test('a broken userscript breaks nothing else', async () => {

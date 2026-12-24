@@ -1,6 +1,6 @@
 {
   "name": "adswatter",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Blocks ads and trackers in every browser. No account, no subscription.",
   "main": "src/main.js",
   "scripts": {

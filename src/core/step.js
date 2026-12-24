@@ -25,6 +25,7 @@ function typeOf(headers, pathname) {
 // The filter could not agree on a safe connection with the site.
 const UNSAFE = /CERT|SELF_SIGNED|UNABLE_TO|ALTNAME|^EPROTO$|^ERR_SSL/;
 
+const PIXEL = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
 function setHeader(raw, name, value) {
   for (let i = raw.length - 1; i >= 0; i--) if (raw[i][0].toLowerCase() === name.toLowerCase()) raw.splice(i, 1);
   if (value != null) raw.push([name, value]);
@@ -86,7 +87,11 @@ function createStep(core) {
         if (hit && hit.by && !(type === 'main_frame' && core.threatPasses.has(host))) {
           record('blocked', hit.by);
           if (hit.redirect) return reply(200, hit.redirect.body, { 'content-type': hit.redirect.contentType, 'access-control-allow-origin': headers.origin || '*' });
-          return type === 'main_frame' ? reply(403, pages.ad(host, passLink()), html) : reply(403, '');
+          if (type === 'main_frame') return reply(403, pages.ad(host, passLink()), html);
+          // Nothing to see, instead of the browser's broken picture or error page.
+          if (type === 'sub_frame') return reply(200, '<!doctype html><title></title>', html);
+          if (type === 'image') return reply(200, PIXEL, { 'content-type': 'image/gif' });
+          return reply(403, '');
         }
         if (cfg.tracking && cfg.stripTracking && isDoc && req.method === 'GET') {
           const to = (hit && hit.rewrite) || R.stripTracking(url.href);
