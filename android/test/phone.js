@@ -145,8 +145,9 @@ async function visit(url, name, ms = 6000) {
       const get = (more) => spawnSync('sh', ['-c', `curl -sk -m 60 -o /dev/null -w '%{http_code} %{size_download} bytes %{time_total} s' ${more} -A '${ua}' -H 'Accept: text/html' -H 'Sec-Fetch-Dest: document' -H 'Sec-Fetch-Mode: navigate' '${u}'`], { encoding: 'utf8' }).stdout.trim();
       all.push(`${u}: straight ${get('')}, filtered ${get('-x http://127.0.0.1:18451')}, again ${get('-x http://127.0.0.1:18451')}`);
     }
-    const warm = []; for (let i = 0; i < 12; i++) warm.push(spawnSync('sh', ['-c', `curl -sk -m 60 -o /dev/null -w '%{time_connect}/%{time_appconnect}/%{time_total}' -x http://127.0.0.1:18451 -A '${ua}' https://en.wikipedia.org/wiki/Android`], { encoding: 'utf8' }).stdout);
-    return all.join(' | ') + ' | warm ' + warm.join(' ');
+    // A page for Firefox goes through unopened, so the difference is what the cleaning costs.
+    const many = (agent) => Array.from({ length: 12 }, () => +spawnSync('sh', ['-c', `curl -sk -m 60 -o /dev/null -w '%{time_total}' -x http://127.0.0.1:18451 -A '${agent}' https://en.wikipedia.org/wiki/Android`], { encoding: 'utf8' }).stdout).sort((a, b) => a - b)[6];
+    return all.join(' | ') + ` | middle of 12: cleaned ${many(ua)} s, unopened ${many('Mozilla/5.0 (Android 14; Mobile; rv:145.0) Gecko/145.0 Firefox/145.0')} s`;
   });
   const sitesOpened = {};
   for (const [u, n] of [['https://www.bbc.com/news', 'bbc'], ['https://www.prothomalo.com/', 'prothomalo'], ['https://timesofindia.indiatimes.com/', 'toi'], ['https://www.speedtest.net/', 'speedtest'], ['https://en.wikipedia.org/wiki/Android', 'wikipedia']]) {

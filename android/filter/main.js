@@ -39,6 +39,15 @@ tls.createSecureContext = (o = {}) => {
   if (!known.has(key)) known.set(key, createSecureContext(o));
   return known.get(key);
 };
+// It also compares connections by the text of all those certificates, for every request. A number does the same.
+const { Agent } = require('node:https');
+const getName = Agent.prototype.getName;
+const numbers = new WeakMap(); let lists = 0;
+Agent.prototype.getName = function (o) {
+  if (!Array.isArray(o?.ca)) return getName.call(this, o);
+  if (!numbers.has(o.ca)) numbers.set(o.ca, ++lists);
+  return getName.call(this, { ...o, ca: 'certificates ' + numbers.get(o.ca) });
+};
 // The server with the lists is sometimes busy, and some networks block it. This one has copies.
 const get = globalThis.fetch;
 globalThis.fetch = async (url, options) => {
