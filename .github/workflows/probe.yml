@@ -10,4 +10,4 @@ jobs:
       - run: bash probe.sh > out.txt 2>&1; cat out.txt; true
       - if: always()
         run: |
-          cp out.txt proxy.log r/; cd r && git init -q -b mac-probe-results && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm probe && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" mac-probe-results
+          cp out.txt r/; cd r && git init -q -b mac-probe-results && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm probe && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" mac-probe-results
