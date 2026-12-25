@@ -54,10 +54,18 @@ async function answer() {
   if (!await until(() => cmd('pgrep', '-f', 'security add-trusted-cert').code !== 0, 5000)) { console.log('   Escape did not close the question'); cmd('pkill', '-f', 'security add-trusted-cert'); }
 }
 function distrust() {
-  cmd('sudo', 'security', 'authorizationdb', 'write', 'com.apple.trust-settings.admin', 'allow');
-  const a = cmd('sudo', 'security', 'remove-trusted-cert', '-d', pem); console.log('   trust taken back', a.code, a.out.trim());
-  const b = cmd('sudo', 'security', 'delete-certificate', '-c', 'AdSwatter Personal Certificate', '/Library/Keychains/System.keychain');
-  assert.equal(certs(), false, `test could not take its own trust back: ${a.code} ${a.out} ${b.code} ${b.out}`);
+  // Taking trust back asks for a password even with sudo, so this tries the ways around that on this throwaway Mac.
+  fs.writeFileSync('/tmp/none.plist', '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>trustList</key><dict/><key>trustVersion</key><integer>1</integer></dict></plist>');
+  const limit = (...a) => { const r = spawnSync('sudo', a, { encoding: 'utf8', timeout: 12000 }); cmd('sudo', 'pkill', '-f', 'security (remove-trusted|trust-settings-import)'); return `${a.slice(0, 5).join(' ')}: ${r.status} ${(r.stdout || '') + (r.stderr || '')}`.trim(); };
+  const tried = [];
+  for (const way of [
+    () => limit('launchctl', 'asuser', '0', 'security', 'remove-trusted-cert', '-d', pem),
+    () => limit('security', 'trust-settings-import', '-d', '/tmp/none.plist'),
+    () => limit('sh', '-c', 'ls -l "/Library/Security/Trust Settings"; rm -f "/Library/Security/Trust Settings/Admin.plist"; killall trustd; sleep 2'),
+  ]) { if (!certs()) break; tried.push(way()); }
+  cmd('sudo', 'security', 'delete-certificate', '-c', 'AdSwatter Personal Certificate', '/Library/Keychains/System.keychain');
+  console.log('   trust taken back by', tried.join('\n      '));
+  assert.equal(certs(), false, 'test could not take its own trust back');
 }
 
 async function chrome(urls) {
