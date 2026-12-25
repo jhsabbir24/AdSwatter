@@ -8,6 +8,11 @@ const listed = (list, host) => (list || []).some((s) => host === s || host.endsW
 const SEARCH = /^(www\.)?(google\.[a-z.]+|bing\.com|duckduckgo\.com|search\.yahoo\.com|yandex\.[a-z.]+|ecosia\.org)$/;
 const isSearchPage = (url) => { try { const u = new URL(url); return SEARCH.test(u.hostname) && /^\/(search|$)/.test(u.pathname); } catch { return false; } };
 
+// Brave and others call themselves Chrome.
+const browserOf = (ua) => (/\bEdgA?\//.test(ua) ? 'edge' : /\bOPR\//.test(ua) ? 'opera' : /\bFirefox\//.test(ua) ? 'firefox' : /Chrome\//.test(ua) ? 'chrome' : /\bSafari\//.test(ua) ? 'safari' : '');
+// Did the person choose to see ads here? `page` is the address of the page that asks.
+const wantsAds = (cfg, page, ua) => (cfg.adBrowsers || []).includes(browserOf(ua || '')) || listed(cfg.adSites, hostOf(page)) || !!(cfg.showSearchAds && isSearchPage(page));
+
 const TRACKING = /^(utm_[a-z_]+|fbclid|gclid|gclsrc|dclid|gbraid|wbraid|msclkid|yclid|twclid|ttclid|igshid|mc_cid|mc_eid|_hsenc|_hsmi|mkt_tok|oly_anon_id|oly_enc_id|vero_id|wickedid|s_cid|fb_action_ids|fb_action_types|fb_ref|fb_source)$/i;
 function stripTracking(url) {
   const u = new URL(url);
@@ -66,4 +71,4 @@ function parseUserscript(code) {
   return { name: get('name')[0] || 'Untitled script', match: [...get('match'), ...get('include')], exclude: get('exclude') };
 }
 
-module.exports = { siteOf, hostOf, getHostname, listed, isSearchPage, stripTracking, safeSearch, isProgram, limitCookie, API_BLOCKS, matchesPattern, parseUserscript };
+module.exports = { siteOf, hostOf, getHostname, listed, isSearchPage, browserOf, wantsAds, stripTracking, safeSearch, isProgram, limitCookie, API_BLOCKS, matchesPattern, parseUserscript };

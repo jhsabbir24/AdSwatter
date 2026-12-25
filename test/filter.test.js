@@ -103,6 +103,45 @@ test('each kind of protection has its own switch', async () => {
   assert.equal(noTracking.dnt, undefined);
 });
 
+test('ads show only on the sites the person chose, and trackers stay blocked', async () => {
+  const visit = async (patch, url = 'https://news.example.com/adpage') => {
+    core.config = { ...config(), ...patch }; core.adFrames.clear(); events.length = 0; world.log.length = 0;
+    const page = await ctx.newPage();
+    await page.goto(url);
+    await page.waitForTimeout(900);
+    const hosts = new Set(world.log.map((l) => l.host));
+    return { page, ad: await shown(page, '#ad1'), late: await shown(page, '#late'), net: hosts.has('securepubads.g.doubleclick.net'), inside: hosts.has('pagead2.googlesyndication.com'), tracker: hosts.has('www.google-analytics.com') };
+  };
+  const all = { ad: true, late: true, net: true, inside: true, tracker: false };
+  const none = { ad: false, late: false, net: false, inside: false, tracker: false };
+  const look = ({ page, ...rest }) => rest;
+  assert.deepEqual(look(await visit({})), none);
+  const chosen = await visit({ adSites: ['example.com'] });
+  assert.deepEqual(look(chosen), all);
+  // The rest of the web keeps its filter, also right after.
+  const other = await ctx.newPage();
+  await other.goto('https://other.example.net/adpage');
+  await other.waitForTimeout(600);
+  assert.equal(await shown(other, '#ad1'), false);
+  assert.ok(events.some((e) => e.action === 'blocked' && e.by === 'ads' && e.site === 'other.example.net' && e.type === 'sub_frame'));
+  // A click on an ad arrives, and an ordinary link leads to a filtered page.
+  await Promise.all([chosen.page.waitForURL(/doubleclick/), chosen.page.click('#click')]);
+  assert.equal(await chosen.page.textContent('#title'), 'বাংলা news é');
+  const again = await visit({ adSites: ['example.com'] });
+  await Promise.all([again.page.waitForURL(/other/), again.page.click('#link')]);
+  await again.page.waitForTimeout(500);
+  assert.equal(await shown(again.page, '#ad1'), false);
+  // By browser: this one is Chrome.
+  assert.deepEqual(look(await visit({ adBrowsers: ['chrome'] })), all);
+  assert.deepEqual(look(await visit({ adBrowsers: ['firefox', 'edge'] })), none);
+});
+
+test('browsers are told apart', () => {
+  const { browserOf } = require('../src/core/rules');
+  const chrome = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36';
+  assert.deepEqual([chrome, chrome + ' Edg/143.0.0.0', chrome + ' OPR/125.0.0.0', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101 Firefox/146.0', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15', 'curl/8'].map(browserOf), ['chrome', 'edge', 'opera', 'firefox', 'safari', '']);
+});
+
 test('excluded hosts are never opened', async () => {
   core.config.excludedHosts = ['bank.example.com'];
   const page = await ctx.newPage();

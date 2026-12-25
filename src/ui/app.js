@@ -83,12 +83,16 @@ const toggle = (on, set, disabled, label) => h('input', { type: 'checkbox', 'ari
 const dim = (key, ...kids) => h('div', { className: 'scroll' + (S.config[key] ? '' : ' dim') }, kids);
 const option = (key, title, note, disabled) => row(title, note, toggle(S.config[key], (v) => change({ [key]: v }), disabled));
 const group = (i, title, ...kids) => h('section', { className: 'section' + (title === 'Password' ? ' always' : '') }, h('h2', { className: 'group' }, title), h('div', { className: 'card rows' }, kids));
-function sites(key, placeholder) {
+// Sites with a switch of their own. The rest are typed.
+const AD_SITES = [['Facebook', 'facebook.com'], ['Instagram', 'instagram.com'], ['YouTube', 'youtube.com']];
+const AD_BROWSERS = [...(window.still.mac ? [['Safari', 'safari']] : []), ['Google Chrome', 'chrome', 'Brave counts as Chrome.'], ['Microsoft Edge', 'edge'], ['Firefox', 'firefox'], ['Opera', 'opera']];
+const member = (key, name, id, note) => row(name, note, toggle(S.config[key].includes(id), (v) => change({ [key]: v ? [...S.config[key], id] : S.config[key].filter((x) => x !== id) }), false, 'Show ads: ' + name));
+function sites(key, placeholder, hidden = []) {
   const input = h('input', { type: 'text', placeholder, 'aria-label': placeholder });
   const add = () => { const v = input.value.trim(); if (!v) return; input.dirty = false; input.value = ''; change({ [key]: [...S.config[key], v] }); };
   input.addEventListener('keydown', (e) => e.key === 'Enter' && add());
   return [h('div', { className: 'addrow' }, input, h('button', { className: 'pill', onclick: add }, 'Add')),
-    S.config[key].length ? h('div', { className: 'chips' }, S.config[key].map((s) => h('span', { className: 'chip' }, s, h('button', { 'aria-label': 'Remove ' + s, onclick: () => change({ [key]: S.config[key].filter((x) => x !== s) }) }, '×')))) : null];
+    S.config[key].some((s) => !hidden.includes(s)) ? h('div', { className: 'chips' }, S.config[key].filter((s) => !hidden.includes(s)).map((s) => h('span', { className: 'chip' }, s, h('button', { 'aria-label': 'Remove ' + s, onclick: () => change({ [key]: S.config[key].filter((x) => x !== s) }) }, '×')))) : null];
 }
 
 const VIEWS = {
@@ -160,11 +164,14 @@ const VIEWS = {
     const rules = h('textarea', { rows: 6, spellcheck: false, value: S.config.rules, placeholder: 'example.com##.banner', 'aria-label': 'My rules' });
     return [moduleHead('ads', 'Ad blocker', 'Removes banners, pop-ups and video ads from the pages you visit.', 'adBlocking'),
     dim('adBlocking', h('div', { className: 'listbar' }, h('p', { className: 'soft' }, `${fmt(S.status.rules)} rules in use`), h('button', { className: 'pill', onclick: addList }, 'Add a filter'), h('button', { className: 'pill main', disabled: S.status.busy, onclick: () => call('update').then(() => toast(S.status.failed.length ? 'Some lists could not be updated.' : 'Your filters are up to date.')).catch(() => {}) }, S.status.busy ? 'Updating' : 'Check for updates')),
-      group(0, 'Search', option('showSearchAds', 'Keep ads in search results', 'Leaves result pages on Google, Bing and others as they are.')),
+      group(0, 'Show ads on these sites', h('p', { className: 'soft small lead' }, 'Turn on the sites where you want to see ads. Scam sites and other trackers stay blocked, but the companies that show the ads can see your visit. Reload the page after a change.'),
+        AD_SITES.map(([name, id]) => member('adSites', name, id)), option('showSearchAds', 'Search results', 'Google, Bing and other search engines.'),
+        row('Another site', 'Type its address.', null), sites('adSites', 'example.com', AD_SITES.map((s) => s[1]))),
+      group(0, 'Show ads in these browsers', h('p', { className: 'soft small lead' }, 'Every site in that browser shows its ads.'), AD_BROWSERS.map(([name, id, note]) => member('adBrowsers', name, id, note))),
       Object.entries(names).map(([g, t], i) => listGroup(i + 1, t, g)),
     group(5, 'My rules', h('p', { className: 'soft small', style: { padding: '13px 0 10px' } }, 'Press Alt + Shift + X on any web page, then click something to hide it. It is saved here, one rule per line.'), rules,
       h('div', { style: { padding: '10px 0 14px' } }, h('button', { className: 'pill', onclick: () => change({ rules: rules.value }).then(() => toast('Your rules are saved.')) }, 'Save rules'))),
-    group(6, 'Allowed sites', h('p', { className: 'soft small', style: { padding: '13px 0 10px' } }, "AdSwatter leaves these sites alone. Use it to support a site, or if a page doesn't work."), sites('allowedSites', 'example.com')))];
+    group(6, 'Allowed sites', h('p', { className: 'soft small', style: { padding: '13px 0 10px' } }, "AdSwatter does nothing at all on these sites, so trackers load too. Use it if a page doesn't work."), sites('allowedSites', 'example.com')))];
   },
 
   tracking() {

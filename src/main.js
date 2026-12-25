@@ -143,7 +143,7 @@ function fail(e) { log(e.stack || e); status.error = e.message; push(); }
 const FAMILY = ['parental', 'safeSearch', 'blockPrograms', 'parentalBlock', 'parentalAllow'];
 const locked = () => !!state.data.password && Date.now() > unlockedUntil;
 function needsUnlock(patch) {
-  return locked() && (Object.keys(patch).some((k) => FAMILY.includes(k)) || patch.enabled === false || 'allowedSites' in patch || 'excludedHosts' in patch || ['filterHttps', 'adBlocking', 'tracking', 'browsingSecurity'].some((k) => patch[k] === false));
+  return locked() && (Object.keys(patch).some((k) => FAMILY.includes(k)) || patch.enabled === false || 'allowedSites' in patch || 'adSites' in patch || 'adBrowsers' in patch || 'excludedHosts' in patch || ['filterHttps', 'adBlocking', 'tracking', 'browsingSecurity'].some((k) => patch[k] === false));
 }
 const cleanSite = (s) => { try { return new URL(/^\w+:\/\//.test(s) ? s : 'http://' + s).hostname.replace(/^(\*\.|www\.)+/, ''); } catch { return ''; } };
 function checked(patch) {
@@ -152,8 +152,9 @@ function checked(patch) {
     if (!(k in defaults) || k === 'upstreamProxy') continue;
     const d = defaults[k];
     if (Array.isArray(d) !== Array.isArray(v) || typeof d !== typeof v || v === null) continue;
-    if (['allowedSites', 'excludedHosts', 'parentalBlock', 'parentalAllow'].includes(k)) out[k] = [...new Set(v.map((s) => cleanSite(String(s))).filter(Boolean))];
+    if (['allowedSites', 'adSites', 'excludedHosts', 'parentalBlock', 'parentalAllow'].includes(k)) out[k] = [...new Set(v.map((s) => cleanSite(String(s))).filter(Boolean))];
     else if (k === 'customLists') out[k] = v.filter((l) => l && /^https:\/\/\S+$/.test(l.url)).map((l) => ({ url: l.url, name: String(l.name || l.url), about: 'Added by you.' }));
+    else if (k === 'adBrowsers') out[k] = ['chrome', 'edge', 'firefox', 'opera', 'safari'].filter((b) => v.includes(b));
     else if (k === 'cookieMinutes') out[k] = Math.max(0, Math.min(525600, Math.round(v) || 0));
     else if (k === 'userscripts') out[k] = v.filter((s) => s && typeof s.code === 'string').map((s) => ({ enabled: !!s.enabled, name: String(s.name || 'Untitled script'), code: s.code }));
     else out[k] = v;

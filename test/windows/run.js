@@ -88,6 +88,32 @@ async function browse(channel, urls) {
   const SITES = ['https://www.youtube.com/watch?v=aqz-KE-bpKQ', 'https://www.google.com/search?q=best+laptop+deals', 'https://www.bing.com/search?q=buy+shoes', 'https://www.prothomalo.com/', 'https://www.thedailystar.net/', 'https://www.bbc.com/news', 'https://www.cnn.com/', 'https://www.forbes.com/', 'https://www.facebook.com/', 'https://github.com/', 'https://www.fda.gov/', 'https://www.speedtest.net/', 'https://en.wikipedia.org/wiki/Ad_blocking', 'https://www.amazon.com/', 'https://www.reddit.com/r/programming/', 'https://www.daraz.com.bd/', 'https://www.linkedin.com/', 'https://stackoverflow.com/questions', 'https://www.espncricinfo.com/', 'http://neverssl.com/'];
   await step('real sites in Chrome', () => browse('chrome', SITES));
   await step('real sites in Edge', () => browse('msedge', SITES.slice(0, 5)));
+  await step('ads show where the person wants them', async () => {
+    const u = 'https://www.thedailystar.net/'; const notes = [];
+    const visit = async (channel, patch) => {
+      await still('change', { adSites: [], adBrowsers: [], ...patch }); await wait(1500);
+      const b = await chromium.launch({ channel, headless: false });
+      try {
+        const id = Math.max(0, ...(await still('recent', { after: 0 })).value.map((e) => e.id));
+        const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+        await p.goto(u, { waitUntil: 'domcontentloaded', timeout: 45000 }); await wait(12000);
+        const seen = (await still('recent', { after: id })).value;
+        const n = (by) => seen.filter((e) => e.action === 'blocked' && e.by === by).length;
+        const got = { ads: n('ads'), trackers: n('trackers'), adServers: seen.filter((e) => e.action === 'allowed' && /doubleclick|googlesyndication/.test(e.host)).length };
+        const name = Object.entries(patch).map(([k, v]) => k + '-' + v).join('') || 'none';
+        await p.screenshot({ path: `results/ads-${channel}-${name}.png` });
+        notes.push(`${channel} ${name} ${JSON.stringify(got)}`); return got;
+      } finally { await b.close(); }
+    };
+    const none = await visit('chrome', {}); const site = await visit('chrome', { adSites: ['thedailystar.net'] });
+    const edge = await visit('msedge', { adBrowsers: ['edge'] }); const chrome = await visit('chrome', { adBrowsers: ['edge'] });
+    await still('change', { adSites: [], adBrowsers: [] });
+    console.log('   ' + notes.join('\n   '));
+    assert.ok(none.ads > 0 && none.adServers === 0, 'blocked at first');
+    assert.ok(site.ads === 0 && site.adServers > 0 && site.trackers > 0, 'by site');
+    assert.ok(edge.ads === 0 && edge.adServers > 0, 'by browser');
+    assert.ok(chrome.ads > 0 && chrome.adServers === 0, 'not in the other browser');
+  });
   await step('a bad certificate still gives the browser warning', async () => {
     const b = await chromium.launch({ channel: 'chrome', headless: false });
     const plain = await chromium.launch({ channel: 'chrome', headless: false, args: ['--no-proxy-server'] });
