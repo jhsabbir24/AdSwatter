@@ -123,9 +123,9 @@ async function browse(channel, urls) {
         const p = await b.newPage({ viewport: { width: 1280, height: 900 } }); const name = new URL(u).hostname; const site = name.replace('www.', '');
         await p.goto(u, { waitUntil: 'domcontentloaded', timeout: 45000 }); await wait(5000);
         for (const want of [[site], []]) {
-          await p.mouse.click(1265, 783); await wait(1500);
+          await p.mouse.click(1240, 783); await wait(1500);
           await p.screenshot({ path: `results/button-${name}-${want.length ? 'before' : 'after'}.png` });
-          await Promise.all([p.waitForEvent('load', { timeout: 60000 }).catch(() => {}), p.mouse.click(1170, 668)]); await wait(5000);
+          await Promise.all([p.waitForEvent('load', { timeout: 60000 }).catch(() => {}), p.mouse.click(1150, 668)]); await wait(5000);
           assert.deepEqual((await still('get')).value.config.adSites, want, `${u} ${want.length ? 'on' : 'off'}`);
         }
         notes.push(name); await p.close();
