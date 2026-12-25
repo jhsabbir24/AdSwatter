@@ -72,10 +72,15 @@ function withFile(name, text, use) {
   clean();
   return r;
 }
-// Does this Mac trust it for web pages?
+// Does this Mac trust it? Reads the settings of this user, then those of the whole Mac.
+// "security verify-cert" would be simpler, but it goes on saying yes for minutes after the trust is gone.
 function hasCert(pem) {
-  return withFile('check.pem', pem, (f) => { try { execFileSync(SECURITY, ['verify-cert', '-c', f, '-L', '-l', '-p', 'ssl'], { stdio: 'ignore' }); return true; } catch { return false; } });
+  return [[], ['-d']].some((domain) => withFile('trust.plist', '', (f) => {
+    try { execFileSync(SECURITY, ['trust-settings-export', ...domain, f], { stdio: 'ignore' }); } catch { return false; } // no settings at all
+    return fs.readFileSync(f, 'latin1').includes(thumb(pem));
+  }));
 }
+const verifies = (pem) => withFile('check.pem', pem, (f) => { try { execFileSync(SECURITY, ['verify-cert', '-c', f, '-L', '-l', '-p', 'ssl'], { stdio: 'ignore' }); return true; } catch { return false; } });
 
 // ---- the lock on the certificate's key ----
 const ITEM = ['-a', 'AdSwatter', '-s', 'AdSwatter certificate key'];
@@ -129,7 +134,7 @@ module.exports = {
       let text = '';
       try { text = execFileSync(SECURITY, ['find-certificate', '-a', '-p', keychain], { encoding: 'utf8', maxBuffer: 1 << 25, stdio: ['ignore', 'pipe', 'ignore'] }); } catch {}
       for (const pem of text.match(/-----BEGIN CERTIFICATE-----[^-]+-----END CERTIFICATE-----/g) || []) {
-        try { const x = new crypto.X509Certificate(pem); if (x.ca && x.issuer === x.subject && hasCert(pem)) out.push(pem + '\n'); } catch {} // not readable
+        try { const x = new crypto.X509Certificate(pem); if (x.ca && x.issuer === x.subject && verifies(pem)) out.push(pem + '\n'); } catch {} // not readable
       }
     }
     return out;
