@@ -109,7 +109,7 @@ async function browse(channel, urls) {
     const r = cmd('powershell', '-NoProfile', '-Command', "(Invoke-WebRequest -UseBasicParsing https://www.microsoft.com/ -TimeoutSec 40).StatusCode");
     assert.match(r.out, /200/, r.out.slice(0, 300));
   });
-  await step('every page opens', async () => { for (const n of ['Ad blocker', 'Tracking', 'Safety', 'Family', 'Filtering log', 'Settings', 'Protection']) { await page.click(`#rail button:has-text("${n}")`); await wait(900); await page.screenshot({ path: `results/app-${n.replace(' ', '-')}.png` }); } });
+  await step('every page opens', async () => { for (const n of ['Ad blocker', 'Tracking', 'Safe browsing', 'Family', 'Activity', 'Settings', 'Help', 'Protection']) { await page.click(`#rail button:has-text("${n}")`); await wait(900); await page.screenshot({ path: `results/app-${n.replace(' ', '-')}.png` }); } });
   await step('off gives the old setting back, on takes it again', async () => {
     await page.click('#shield'); await page.waitForSelector('text=Protection is off'); assert.equal(pac(), OLD);
     await page.click('#shield'); await page.waitForSelector('text=Protection is on'); assert.match(pac(), /127\.0\.0\.1/);

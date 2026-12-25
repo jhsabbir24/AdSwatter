@@ -1,6 +1,6 @@
 {
   "name": "adswatter",
-  "version": "0.3.2",
+  "version": "1.0.0",
   "description": "Blocks ads and trackers in every browser. No account, no subscription.",
   "main": "src/main.js",
   "scripts": {
@@ -62,6 +62,7 @@
       "artifactName": "AdSwatter-Setup-${version}.exe",
       "deleteAppDataOnUninstall": false
     },
-    "publish": null
+    "publish": null,
+    "copyright": "Copyright © 2026 AdSwatter"
   }
 }

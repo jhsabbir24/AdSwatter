@@ -54,7 +54,14 @@ class Filters {
       if (age < maxAge) return;
       try {
         if (!/^https:\/\//.test(l.url)) throw new Error('only https:// addresses are allowed');
-        const res = await fetch(l.url, { signal: AbortSignal.timeout(60000) });
+        // A busy server often answers a moment later.
+        let res;
+        for (let n = 0; ; n++) {
+          try { res = await fetch(l.url, { signal: AbortSignal.timeout(60000) }); } catch (e) { if (n === 2) throw e; }
+          if (n === 2 || (res && res.status < 500 && res.status !== 429)) break;
+          res = null;
+          await new Promise((r) => setTimeout(r, 1500 * (n + 1)));
+        }
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const text = await res.text();
         if (text.length < 20 || /^\s*<(!doctype|html)/i.test(text)) throw new Error('not a filter list');

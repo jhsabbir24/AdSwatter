@@ -234,6 +234,25 @@ const api = {
     await change(data);
     return true;
   },
+  async licences() {
+    // Notepad can't look inside the app's archive, so it gets a copy.
+    const copy = file('Licences.txt');
+    fs.writeFileSync(copy, fs.readFileSync(path.join(__dirname, '../THIRD-PARTY.txt')));
+    await shell.openPath(copy);
+  },
+  async report() {
+    const r = await dialog.showSaveDialog(win, { defaultPath: 'AdSwatter report.txt', filters: [{ name: 'Text', extensions: ['txt'] }] });
+    if (r.canceled) return false;
+    let lines = '';
+    try { lines = fs.readFileSync(file('log.txt'), 'utf8').split('\n').slice(-150).join('\n'); } catch {}
+    const { config: c, status: s } = snapshot();
+    const switches = Object.entries(c).filter(([, v]) => typeof v === 'boolean').map(([k, v]) => `${k}: ${v}`).join('\n');
+    const text = [`AdSwatter ${app.getVersion()}, Windows ${require('node:os').release()}`, `ready: ${s.ready}, rules: ${s.rules}, certificate: ${s.cert}, other blocker: ${s.other || 'none'}, error: ${s.error || 'none'}`,
+      `lists: ${s.lists.filter((l) => l.enabled && l.group !== 'custom').map((l) => l.id).join(', ')}`, `failed lists: ${s.failed.map((f) => `${f.id} ${f.error}`).join(', ') || 'none'}`, '', switches, '', lines].join('\n');
+    // No addresses of any kind: the person is told so.
+    fs.writeFileSync(r.filePath, text.replace(/\w+:\/\/\S+/g, '[address]').replace(/\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b(?!\.?js)/gi, (m) => (/\.(js|json|txt|cjs|node|exe)$/i.test(m) ? m : '[address]')).replace(/[A-Z]:\\Users\\[^\\\s]+/gi, '[user folder]'));
+    return true;
+  },
   window: ({ action }) => { if (action === 'close') win.close(); else if (action === 'minimize') win.minimize(); else if (action === 'maximize') win.isMaximized() ? win.unmaximize() : win.maximize(); },
 };
 
@@ -252,7 +271,7 @@ function pushStats() { statsTimer ??= setTimeout(() => { statsTimer = null; toWi
 // ---- window and tray ----
 function createWindow() {
   win = new BrowserWindow({
-    width: 1120, height: 720, minWidth: 960, minHeight: 620, show: false, frame: false, backgroundColor: '#0c0630', title: 'AdSwatter',
+    width: 1120, height: 720, minWidth: 960, minHeight: 620, show: false, frame: false, backgroundColor: '#f6f1ea', title: 'AdSwatter',
     icon: path.join(__dirname, '../build/icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
@@ -302,7 +321,7 @@ app.whenReady().then(async () => {
     return app.exit(0);
   }
   stats = new Stats(file('stats.json'));
-  nativeTheme.themeSource = 'dark';
+  nativeTheme.themeSource = 'light';
   Menu.setApplicationMenu(null);
   // Left over from a crash: put Windows back before anything else.
   await disconnect().catch(log);

@@ -22,20 +22,13 @@ const ICONS = {
   safety: '<path d="M12 3.500L22 20H2z"/><path d="M12 10v4.500M12 17.200v.1"/>',
   family: '<circle cx="8.500" cy="7.500" r="3.500"/><circle cx="17" cy="11" r="2.500"/><path d="M2.500 20c0-4 2.600-6.500 6-6.500s6 2.500 6 6.500M16.500 16c2.900 0 5 1.400 5 4"/>',
   log: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h.1M10.500 9H17M7 12.500h.1M10.500 12.500H17M7 16h.1M10.500 16H14"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.300 9.300a2.700 2.700 0 1 1 4 2.400c-.9.500-1.300 1-1.300 2M12 16.800v.1"/>',
   settings: '<path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h11M20 18h1"/><circle cx="15" cy="6" r="2.500"/><circle cx="9" cy="12" r="2.500"/><circle cx="17" cy="18" r="2.500"/>',
 };
-const PAGES = [
-  ['protection', 'Protection', { glow: '#2e46d8', warm: '#5a1c7c', top: '#1c0f4a', bottom: '#0c0630' }],
-  ['ads', 'Ad blocker', { glow: '#0e7c86', warm: '#14508f', top: '#0a3a46', bottom: '#061528' }],
-  ['tracking', 'Tracking', { glow: '#8c2a6b', warm: '#4a2391', top: '#3a0f3f', bottom: '#14062c' }],
-  ['safety', 'Safety', { glow: '#a03c2c', warm: '#7a1c5e', top: '#451526', bottom: '#190620' }],
-  ['family', 'Family', { glow: '#12745a', warm: '#1b5c86', top: '#0b3b36', bottom: '#051a22' }],
-  ['log', 'Filtering log', { glow: '#7a1fc0', warm: '#8a1766', top: '#2c0d52', bottom: '#12052e' }],
-  ['settings', 'Settings', { glow: '#4a3aa8', warm: '#3a2c6e', top: '#1c0f4a', bottom: '#0c0630' }],
-];
-const icon = (id) => { const el = h('span', { className: 'icon', 'aria-hidden': true }); el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#d9d0ff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[id]}</svg>`; return el; }; // fixed text from this file
+const PAGES = [['protection', 'Protection'], ['ads', 'Ad blocker'], ['tracking', 'Tracking'], ['safety', 'Safe browsing'], ['family', 'Family'], ['log', 'Activity'], ['settings', 'Settings'], ['help', 'Help']];
+const icon = (id) => { const el = h('span', { className: 'icon', 'aria-hidden': true }); el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[id]}</svg>`; return el; }; // fixed text from this file
 const SWATTER = 'M3.600 12h8.600M12.200 10.200q0-1.200 1.200-1.200h5q1.200 0 1.200 1.200v3.600q0 1.200-1.200 1.200h-5q-1.200 0-1.200-1.200z';
-const mark = () => { const el = h('div', { className: 'mark' }); el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0 -1.500) rotate(-36 12 12)"><path d="${SWATTER}" stroke="#4a2cb8" stroke-width="1.500"/><path d="${SWATTER}" stroke="#fff" stroke-width=".700"/><path d="M14.700 9v6M17.100 9v6M12.200 12h7.400" stroke="#fff" stroke-width=".320"/></g></svg>`; return el; }; // fixed text from this file
+const shieldArt = () => { const el = h('div', { className: 'art' }); el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="body" d="${SHIELD}"/><path class="edge" d="${SHIELD}"/><text x="13.900" y="18.300" text-anchor="middle">AD</text><g transform="translate(0 -1.500) rotate(-36 12 12)"><g class="swatter"><path class="back" d="${SWATTER}"/><path class="front" d="${SWATTER}"/><path class="holes" d="M14.700 9v6M17.100 9v6M12.200 12h7.400"/></g></g></svg>`; return el; }; // fixed text from this file
 const KIND = { ads: 'Ad', trackers: 'Tracker', threats: 'Scam site', parental: 'Parental control' };
 const fmt = (n) => (n >= 100000 ? Math.round(n / 1000).toLocaleString() + 'K' : n.toLocaleString());
 
@@ -89,7 +82,7 @@ const moduleHead = (id, title, note, key) => h('div', { className: 'module' }, i
 const toggle = (on, set, disabled, label) => h('input', { type: 'checkbox', 'aria-label': label, id: 'c' + ids++, className: 'switch', checked: on, disabled, onchange: (e) => set(e.target.checked) });
 const dim = (key, ...kids) => h('div', { className: 'scroll' + (S.config[key] ? '' : ' dim') }, kids);
 const option = (key, title, note, disabled) => row(title, note, toggle(S.config[key], (v) => change({ [key]: v }), disabled));
-const group = (i, title, ...kids) => h('section', { className: 'section rise' + (title === 'Password' ? ' always' : ''), style: { '--i': i } }, h('h2', { className: 'group' }, title), h('div', { className: 'card rows' }, kids));
+const group = (i, title, ...kids) => h('section', { className: 'section' + (title === 'Password' ? ' always' : '') }, h('h2', { className: 'group' }, title), h('div', { className: 'card rows' }, kids));
 function sites(key, placeholder) {
   const input = h('input', { type: 'text', placeholder, 'aria-label': placeholder });
   const add = () => { const v = input.value.trim(); if (!v) return; input.dirty = false; input.value = ''; change({ [key]: [...S.config[key], v] }); };
@@ -98,92 +91,35 @@ function sites(key, placeholder) {
     S.config[key].length ? h('div', { className: 'chips' }, S.config[key].map((s) => h('span', { className: 'chip' }, s, h('button', { 'aria-label': 'Remove ' + s, onclick: () => change({ [key]: S.config[key].filter((x) => x !== s) }) }, '×')))) : null];
 }
 
-// ---- the shield: it fills with water when protection is on ----
-function fillShield(button) {
-  const canvas = h('canvas', { width: 600, height: 652 });
-  const shape = new Path2D(); shape.addPath(new Path2D(SHIELD), new DOMMatrix([31.6, 0, 0, 31.6, -79, -56]));
-  button.prepend(canvas);
-  const g = canvas.getContext('2d');
-  let level = 0; let speed = 0; let t = 0; let last = 0;
-  const wave = (offset, color, height, y) => {
-    g.beginPath(); g.moveTo(0, 652);
-    for (let x = 0; x <= 600; x += 12) g.lineTo(x, y + Math.sin(x / 95 + t * 1.1 + offset) * height + Math.sin(x / 47 - t * .8 + offset) * height * .35);
-    g.lineTo(600, 652); g.fillStyle = color; g.fill();
-  };
-  const frame = (now) => {
-    if (!canvas.isConnected) return;
-    requestAnimationFrame(frame);
-    if (document.hidden || now - last < 30) return;
-    const dt = Math.min(.05, (now - last) / 1000); last = now;
-    const target = button.classList.contains('off') ? .16 : .78;
-    speed += ((target - level) * 26 - speed * 6.5) * dt;
-    level = calm ? target : level + speed * dt;
-    if (!calm) t += dt;
-    const h0 = 5 + Math.min(30, Math.abs(speed) * 55);
-    g.clearRect(0, 0, 600, 652); g.save(); g.clip(shape);
-    const back = g.createLinearGradient(0, 0, 0, 652); back.addColorStop(0, '#4a3aa8'); back.addColorStop(1, '#150a3e'); g.fillStyle = back; g.fillRect(0, 0, 600, 652);
-    const y = 652 * (1 - level);
-    wave(2, 'rgba(116,150,255,.35)', h0 * 1.2, y - 12);
-    const fill = g.createLinearGradient(0, y, 0, 652);
-    fill.addColorStop(0, '#3d7df2'); fill.addColorStop(.45, '#6a3fe0'); fill.addColorStop(1, '#9c2fb8');
-    wave(0, fill, h0, y);
-    g.restore(); g.lineWidth = 7; g.strokeStyle = 'rgba(214,204,255,.85)'; g.stroke(shape);
-  };
-  requestAnimationFrame(frame);
-}
-
-function countUp(el, to) {
-  const from = +el.dataset.n || 0;
-  el.dataset.n = to;
-  if (calm || from === to) { el.textContent = fmt(to); return; }
-  const start = performance.now();
-  const step = (now) => { const k = Math.min(1, (now - start) / 600); if (+el.dataset.n !== to) return; el.textContent = fmt(Math.round(from + (to - from) * (1 - (1 - k) ** 3))); if (k < 1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
-}
-
 const VIEWS = {
   protection() {
     if (!S.config.setupDone) return setup();
-    const button = h('button', { id: 'shield', 'aria-label': 'Protection', onclick: () => change({ enabled: !S.config.enabled }) });
-    button.append(mark());
-    fillShield(button);
+    const button = h('button', { id: 'shield', 'aria-label': 'Protection', onclick: () => change({ enabled: !S.config.enabled }) }, shieldArt());
     const knob = toggle(S.config.enabled, (v) => change({ enabled: v }), false, 'Protection'); knob.classList.add('big-switch');
-    const title = h('h1', { className: 'status' }); const sub = h('p', { className: 'soft' });
-    const count = (kind, name, page_, i) => { const v = h('div', { className: 'big num' }, '0'); return [h('button', { className: 'card tilt count rise', style: { '--i': i }, onclick: () => go(page_) }, icon(page_), h('div', {}, v, h('p', { className: 'soft' }, name))), v]; };
-    const [a, av] = count('ads', 'Blocked ads', 'ads', 1); const [b, bv] = count('trackers', 'Blocked trackers', 'tracking', 2); const [c, cv] = count('threats', 'Blocked threats', 'safety', 3);
-    const modules = [['adBlocking', 'Ad blocker', 'ads'], ['tracking', 'Tracking protection', 'tracking'], ['browsingSecurity', 'Safe browsing', 'safety'], ['parental', 'Family', 'family']];
-    const chips = h('div', { className: 'modules rise', style: { '--i': 0 } });
-    const bars = h('div', { className: 'bars' }); const notices = h('div'); const since = h('span', { className: 'soft small' });
+    const title = h('h1', { className: 'status' }); const sub = h('p', { className: 'soft' }); const notices = h('div');
+    const parts = [['adBlocking', 'Ad blocker', 'ads', (t) => [t.ads, 'ad', 'ads']], ['tracking', 'Tracking protection', 'tracking', (t) => [t.trackers, 'tracker', 'trackers']],
+      ['browsingSecurity', 'Safe browsing', 'safety', (t) => [t.threats, 'scam site', 'scam sites']], ['parental', 'Family', 'family', (t) => [t.parental, 'page', 'pages']]];
+    const rows = parts.map(([key, name, to, count]) => {
+      const note = h('p', { className: 'soft small' }); const state = toggle(S.config[key], (v) => change({ [key]: v }), false, name);
+      return { key, count, note, state, el: h('div', { className: 'part' }, h('button', { className: 'open', onclick: () => go(to) }, icon(to), h('span', {}, h('b', {}, name), note)), state) };
+    });
     live.stats = () => {
-      const { total, week } = S.stats; const on = S.config.enabled && S.status.ready;
+      const on = S.config.enabled && S.status.ready; const { total } = S.stats;
       button.classList.toggle('off', !on); button.setAttribute('aria-pressed', on); knob.checked = S.config.enabled;
       title.textContent = !S.config.enabled ? 'Protection is off' : S.status.ready ? 'Protection is on' : 'Starting protection';
-      const lists = S.status.lists.filter((l) => l.enabled && l.group !== 'adult').length;
-      sub.textContent = !S.config.enabled ? 'Ads and trackers can load on every site.' : S.status.busy ? 'Refreshing your filter lists.' : `${lists} filter lists, ${fmt(S.status.rules)} rules`;
-      const look = modules.map(([k]) => S.config[k] && on).join();
-      if (chips.dataset.look !== look) { chips.dataset.look = look; chips.replaceChildren(...modules.map(([k, name, p]) => h('button', { className: S.config[k] && on ? 'on' : '', onclick: () => go(p) }, h('i'), `${name} ${S.config[k] && on ? 'on' : 'off'}`))); }
-      countUp(av, total.ads); countUp(bv, total.trackers); countUp(cv, total.threats);
-      since.textContent = `Counting since ${new Date(S.stats.since + 'T00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}`;
-      const sum = (x) => x.ads + x.trackers + x.threats; const most = Math.max(1, ...week.map(sum));
-      if (!bars.children.length) bars.append(...week.map(() => h('div', {}, h('b', { className: 'num small' }), h('div', { className: 'stack' }, ['ads', 'trackers', 'threats'].map((k) => h('span', { style: { background: `var(--${k})` } }))), h('span', { className: 'soft small' }))));
-      week.forEach((x, i) => {
-        const [top, stack, day] = bars.children[i].children;
-        top.textContent = sum(x) ? fmt(sum(x)) : '';
-        stack.style.height = `calc((100% - 52px) * ${sum(x) / most})`; stack.classList.toggle('has', sum(x) > 0);
-        ['ads', 'trackers', 'threats'].forEach((k, j) => { stack.children[j].style.flex = x[k]; stack.children[j].hidden = !x[k]; });
-        day.textContent = i === 6 ? 'Today' : new Date(x.day + 'T00:00').toLocaleDateString(undefined, { weekday: 'short' });
-        bars.children[i].title = `${fmt(x.ads)} ads, ${fmt(x.trackers)} trackers, ${fmt(x.threats)} threats`;
-      });
-      const text = S.status.error || (S.status.other && `${S.status.other} is also running. Turn off its protection so that pages aren't filtered twice.`) || (S.status.failed.length ? `Couldn't refresh ${S.status.failed.map((f) => f.name).join(', ')}. The last copy is still in use.` : '');
-      if (notices.dataset.t !== text) { notices.dataset.t = text; notices.replaceChildren(...(text ? [h('div', { className: 'card notice' }, h('span', {}, text))] : [])); }
+      sub.textContent = !S.config.enabled ? 'Ads and trackers can load on every site.' : S.status.busy ? 'Getting the newest filters.' : S.status.ready ? 'Ads and trackers are blocked in all your browsers.' : 'This takes a few seconds.';
+      for (const r of rows) {
+        const [n, one, many] = r.count(total); r.state.checked = S.config[r.key]; r.el.classList.toggle('quiet', !on || !S.config[r.key]);
+        r.note.textContent = !S.config[r.key] ? 'Off' : !on ? 'Waiting for protection to be turned on' : n ? `${fmt(n)} ${n === 1 ? one : many} blocked` : 'On';
+      }
+      const text = S.status.error || (S.status.other && `${S.status.other} is also running. Turn off its protection so that pages aren't filtered twice.`) || (S.status.failed.length ? `Couldn't refresh ${S.status.failed.map((f) => f.name).join(', ')}. AdSwatter will try again by itself.` : '');
+      if (notices.dataset.t !== text) { notices.dataset.t = text; notices.replaceChildren(...(text ? [h('p', { className: 'notice' }, text)] : [])); }
     };
-    return [h('div', { className: 'hero' }, button, h('div', { className: 'says' }, h('div', { className: 'line' }, title, knob), sub, chips)), notices,
-      h('div', { className: 'counts' }, a, b, c),
-      h('div', { className: 'card week rise', style: { '--i': 5 } }, h('div', { className: 'head' }, h('h2', {}, 'Blocked this week'), since, h('div', { className: 'legend' }, [['ads', 'Ads'], ['trackers', 'Trackers'], ['threats', 'Threats']].map(([k, t]) => h('span', {}, h('i', { style: { background: `var(--${k})` } }), t)))), bars)];
+    return [h('div', { className: 'home' }, h('div', { className: 'hero' }, button, h('div', {}, title, sub), knob, notices), h('div', { className: 'parts' }, rows.map((r) => r.el)))];
   },
 
   log() {
-    const list = h('div', { className: 'scroll' }); const field = h('div', { id: 'bubbles' });
+    const list = h('div', { className: 'scroll' });
     const search = h('input', { type: 'text', placeholder: 'Search sites', 'aria-label': 'Search sites', oninput: () => draw() });
     let entries = []; let only = 'blocked'; let after = 0;
     const seg = h('div', { className: 'seg' }, [['blocked', 'Blocked'], ['all', 'Everything']].map(([k, t]) => h('button', { 'aria-pressed': k === only, onclick: (e) => { only = k; for (const b of seg.children) b.setAttribute('aria-pressed', b === e.target); draw(); } }, t)));
@@ -191,20 +127,32 @@ const VIEWS = {
       const q = search.value.toLowerCase();
       const top = list.scrollTop;
       const shown = entries.filter((e) => (only === 'all' || e.action === 'blocked') && (!q || e.host.includes(q) || e.site.includes(q))).slice(-150).reverse();
-      list.replaceChildren(...(shown.length ? shown.map((e) => h('div', { className: 'entry', title: e.url, onmouseenter: () => light(e.host, true), onmouseleave: () => light(e.host, false) },
-        h('span', { className: 'tag', style: e.action === 'blocked' ? { '--c': `var(--${e.by})` } : {} }, e.action === 'blocked' ? 'Blocked' : 'Allowed'),
+      list.replaceChildren(...(shown.length ? shown.map((e) => h('div', { className: 'entry', title: e.url },
+        h('span', { className: 'tag ' + (e.action === 'blocked' ? e.by : '') }, e.action === 'blocked' ? 'Blocked' : 'Allowed'),
         h('div', {}, h('p', {}, e.host), h('p', { className: 'soft small' }, `${e.action === 'blocked' ? KIND[e.by] : 'Request'} ${e.type === 'connection' ? 'from another program' : 'on ' + e.site}, ${new Date(e.time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`)),
         e.action === 'blocked' && ['ads', 'trackers'].includes(e.by) ? h('button', { className: 'pill', onclick: () => { change({ rules: [S.config.rules, `@@||${e.host}^`].filter(Boolean).join('\n') }); toast(`${e.host} is allowed from now on. You can undo this in Ad blocker, My rules.`); } }, 'Allow') : h('span')))
         : [h('div', { className: 'empty' }, entries.length ? 'Nothing matches.' : 'Open a website and what AdSwatter blocks shows up here.')]));
       list.scrollTop = top;
     };
-    const light = (host, on) => { for (const b of field.children) if (host.endsWith(b.dataset.host || '\0')) b.classList.toggle('lit', on); };
     const load = async () => { const more = await call('recent', { after }); if (more.length) { entries = [...entries, ...more].slice(-1000); after = entries.at(-1).id; if (!list.matches(':hover') || list.scrollTop < 4) draw(); } };
-    let last = '';
-    live.stats = () => { load(); const key = S.stats.top.map((t) => t.host).join(); if (key !== last && field.clientWidth) { last = key; bubbles(field, S.stats.top); } };
+    const bars = h('div', { className: 'bars' }); const most = h('div', { className: 'most' }); const since = h('p', { className: 'soft small' });
+    live.stats = () => {
+      load();
+      const { week, top, total } = S.stats; const sum = (x) => x.ads + x.trackers + x.threats; const high = Math.max(1, ...week.map(sum));
+      since.textContent = `${fmt(sum(total))} since ${new Date(S.stats.since + 'T00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}`;
+      if (!bars.children.length) bars.append(...week.map(() => h('div', {}, h('b', { className: 'num small' }), h('span', { className: 'bar' }), h('span', { className: 'soft small' }))));
+      week.forEach((x, i) => {
+        const [n, bar, day] = bars.children[i].children; const v = sum(x);
+        n.textContent = v ? fmt(v) : ''; bar.style.height = `calc((100% - 50px) * ${v / high})`; bar.classList.toggle('today', i === 6);
+        day.textContent = i === 6 ? 'Today' : new Date(x.day + 'T00:00').toLocaleDateString(undefined, { weekday: 'short' });
+        bars.children[i].title = `${fmt(x.ads)} ads, ${fmt(x.trackers)} trackers, ${fmt(x.threats)} scam sites`;
+      });
+      const key = JSON.stringify(top); if (most.dataset.k === key) return; most.dataset.k = key;
+      most.replaceChildren(...(top.length ? top.slice(0, 6).map((t) => h('div', { title: t.host }, h('span', {}, t.host), h('b', { className: 'num' }, fmt(t.count)), h('i', { style: { width: Math.max(2, t.count / top[0].count * 100) + '%' } }))) : [h('p', { className: 'soft small' }, 'Nothing blocked yet.')]));
+    };
     draw(); setTimeout(() => live.stats && live.stats(), 30);
-    return [moduleHead('log', 'Filtering log', 'Every request your browsers make, and what AdSwatter did with it.'), h('div', { className: 'split' }, h('div', { className: 'card log rise' }, h('div', { className: 'tools' }, search, seg), list),
-      h('div', { style: { display: 'flex', 'flex-direction': 'column', 'min-height': 0 }, className: 'rise' }, h('div', { style: { flex: 1, position: 'relative', display: 'grid' } }, field), h('p', { className: 'soft small' }, 'Who tries to follow you most. Bigger means blocked more often.')))];
+    return [moduleHead('log', 'Activity', 'What AdSwatter blocked and what it let through.'), h('div', { className: 'split' }, h('div', { className: 'card log' }, h('div', { className: 'tools' }, search, seg), list),
+      h('div', { className: 'side' }, h('div', { className: 'card week' }, h('div', { className: 'head' }, h('h2', {}, 'Blocked this week'), since), bars), h('div', { className: 'card top' }, h('h2', {}, 'Blocked most often'), most)))];
   },
 
   ads() {
@@ -232,8 +180,9 @@ const VIEWS = {
   },
 
   safety() {
+    const n = S.stats.total.threats;
     return [moduleHead('safety', 'Safe browsing', 'Warns you before a known scam site opens.', 'browsingSecurity'), dim('browsingSecurity',
-      h('div', { className: 'card stat', style: { 'margin-bottom': '20px' } }, h('p', { className: 'soft small' }, 'Threats blocked'), h('div', { className: 'big num' }, fmt(S.stats.total.threats)), h('p', { className: 'soft small' }, 'You can still open a site from the warning page if you are sure about it.')),
+      group(0, 'So far', row(n ? `${fmt(n)} scam ${n === 1 ? 'site' : 'sites'} stopped` : 'No scam sites met yet', 'You can still open a site from the warning page if you are sure about it.')),
       listGroup(1, 'Threat filters', 'threats'))];
   },
 
@@ -259,20 +208,40 @@ const VIEWS = {
       group(4, 'Your data', row('Settings file', 'Move your settings to another computer.', h('div', { style: { display: 'flex', gap: '8px' } }, h('button', { className: 'pill', onclick: () => call('importSettings').then((x) => x && toast('Your settings are loaded.')).catch(() => {}) }, 'Import'), h('button', { className: 'pill', onclick: () => call('exportSettings').then((x) => x && toast('Your settings are saved.')) }, 'Export'))),
         row('Statistics', 'Only counts are kept. The addresses you visit are never saved.', h('button', { className: 'pill', onclick: () => call('resetStats') }, 'Reset'))),
       group(5, 'Undo everything', row('Put Windows back as it was', 'Removes the certificate and the proxy setting. Protection stays off until you set it up again.', h('button', { className: 'pill', disabled: !S.config.setupDone, onclick: async () => { if (await ask({ title: 'Put Windows back as it was?', text: 'Windows will ask if you want to delete the AdSwatter certificate. Choose Yes. AdSwatter then restarts.', ok: 'Undo everything' })) call('undo').catch(() => {}); } }, 'Undo'))),
-      h('p', { className: 'soft small' }, `AdSwatter ${S.version}. No account and no subscription. Filter lists by EasyList, uBlock Origin, Scam Blocklist and Steven Black, each under its own licence.`))];
+    )];
+  },
+
+  help() {
+    const input = h('input', { type: 'text', placeholder: 'example.com', 'aria-label': 'Site that does not work' });
+    const leave = () => { const v = input.value.trim(); if (!v) return; input.dirty = false; input.value = ''; change({ allowedSites: [...S.config.allowedSites, v] }).then(() => toast('AdSwatter now leaves that site alone. Reload the page.')); };
+    input.addEventListener('keydown', (e) => e.key === 'Enter' && leave());
+    const answer = (q, a, control) => row(q, a, control);
+    return [moduleHead('help', 'Help', 'Quick answers, and what AdSwatter does on this computer.'), h('div', { className: 'scroll' },
+      group(0, 'A site does not work', h('p', { className: 'soft small lead' }, 'Type its address. AdSwatter then leaves that site alone, and you can undo it in Ad blocker, Allowed sites.'), h('div', { className: 'addrow' }, input, h('button', { className: 'pill main', onclick: leave }, 'Leave this site alone'))),
+      group(1, 'Common questions',
+        answer('I still see an ad', 'Press Alt + Shift + X on the page, then click the ad. It stays hidden from then on.'),
+        answer("A program can't connect", 'In Settings, turn off "Block ad servers in other programs".'),
+        answer('Another ad blocker is running', 'Use one at a time. Two of them slow pages down and can break sites.'),
+        answer('How do I remove AdSwatter?', 'Uninstall it in Windows Settings, Apps. This also removes its certificate and proxy setting.')),
+      group(2, 'Your privacy',
+        answer('Everything stays on this computer', 'Pages are filtered here. AdSwatter has no account and sends nothing about you to anyone.'),
+        answer('What it saves', 'Only counts and the names of blocked ad companies. The pages you visit are never saved.'),
+        answer('What it downloads', 'Filter lists, a few times a day, from the projects that make them.')),
+      group(3, 'About', row(`AdSwatter ${S.version}`, 'Free to use, with no account and no subscription. Filter lists by EasyList, uBlock Origin, Scam Blocklist and Steven Black, each under its own licence.', h('button', { className: 'pill', onclick: () => call('licences').catch(() => {}) }, 'Licences')),
+        row('Something is wrong?', 'Saves a small text file that you can send for help. It has no web addresses in it.', h('button', { className: 'pill', onclick: () => call('report').then((x) => x && toast('The report is saved.')).catch(() => {}) }, 'Save a report'))))];
   },
 };
 
 function setup() {
-  const button = h('div', { id: 'shield', className: 'off' }, mark());
-  fillShield(button);
-  const go = h('button', { className: 'pill main', style: { padding: '12px 24px', 'font-size': '15px' } }, 'Turn on protection');
-  go.onclick = async () => { go.disabled = true; go.textContent = 'Waiting for Windows'; button.classList.remove('off'); try { await call('setup'); } catch { go.disabled = false; go.textContent = 'Turn on protection'; button.classList.add('off'); } };
-  live.stats = () => { if (go.textContent !== 'Waiting for Windows') { go.disabled = !S.status.ready; go.textContent = S.status.ready ? 'Turn on protection' : 'Getting your filter lists'; } note.textContent = S.status.error || (S.status.other ? `${S.status.other} is running too. Turn off its protection first, so that pages aren't filtered twice.` : ''); };
-  const note = h('p', { style: { 'margin-top': '14px' } });
-  return h('div', { className: 'setup' }, button, h('div', {}, h('h1', {}, 'Block ads and trackers in every browser'), h('p', { className: 'soft', style: { 'margin-top': '6px' } }, 'To do this, AdSwatter changes two things in Windows. Both are undone if you turn it off in Settings or uninstall it.'),
-    h('ol', {}, h('li', {}, h('b', {}, 'A certificate made on this computer'), h('p', { className: 'soft small' }, 'It lets AdSwatter remove ads from secure pages. Windows will show a security warning about it, and you choose Yes. The key never leaves this computer.')),
-      h('li', {}, h('b', {}, 'The Windows proxy setting'), h('p', { className: 'soft small' }, 'It sends your browsers through AdSwatter. If AdSwatter is closed, they go straight to the internet as before.'))), go, note));
+  const art = h('div', { id: 'shield', className: 'off' }, shieldArt());
+  const start = h('button', { className: 'pill main start' }, 'Turn on protection'); const note = h('p', { className: 'soft', role: 'status' });
+  start.onclick = async () => { start.disabled = true; start.textContent = 'Waiting for Windows'; art.classList.remove('off'); try { await call('setup'); } catch { start.disabled = false; start.textContent = 'Turn on protection'; art.classList.add('off'); } };
+  live.stats = () => { if (start.textContent !== 'Waiting for Windows') { start.disabled = !S.status.ready; start.textContent = S.status.ready ? 'Turn on protection' : 'Getting ready'; } note.textContent = S.status.error || (S.status.other ? `${S.status.other} is running too. Turn off its protection first, so that pages aren't filtered twice.` : ''); };
+  const step = (n, title, text) => h('li', {}, h('i', {}, n), h('div', {}, h('b', {}, title), h('p', { className: 'soft small' }, text)));
+  return h('div', { className: 'setup' }, art, h('div', {}, h('h1', {}, 'Welcome to AdSwatter'), h('p', { className: 'soft' }, 'It blocks ads and trackers in every browser on this computer.'),
+    h('ol', {}, step('1', 'Press the button below', 'AdSwatter makes a certificate on this computer, so that it can remove ads from secure pages. It never leaves this computer.'),
+      step('2', 'Choose Yes when Windows asks', 'Windows shows a security warning about the AdSwatter certificate. This is expected.'),
+      step('3', 'Browse as usual', 'AdSwatter also changes the Windows proxy setting, so that your browsers go through it. You can undo both in Settings at any time.')), start, note));
 }
 async function addList() {
   const v = await ask({ title: 'Add a filter list', text: 'Paste the address of a list. Only add lists you trust.', fields: [{ placeholder: 'Name' }, { placeholder: 'https://' }], ok: 'Add' });
@@ -285,38 +254,6 @@ async function addScript() {
   if (!v || !v[0].trim()) return;
   if (!/@(match|include)\s+\S/.test(v[0])) return toast('This script has no @match line, so it would never run.');
   change({ userscripts: [...S.config.userscripts, { enabled: true, name: (/@name\s+(.+)/.exec(v[0]) || [])[1]?.trim() || 'Untitled script', code: v[0] }] });
-}
-
-// Circles with areas in proportion to their counts, packed around the largest.
-function bubbles(field, items) {
-  field.replaceChildren();
-  if (!items.length) return field.append(h('div', { className: 'empty' }, 'The companies you block most will gather here.'));
-  const gap = .07; const placed = []; const W = field.clientWidth; const H = field.clientHeight; const aspect = W / H;
-  for (const it of items) {
-    const r = Math.max(.24, Math.sqrt(it.count / items[0].count)); let best = { x: 0, y: 0, r };
-    if (placed.length) {
-      const spots = placed.length === 1 ? [...Array(24)].map((_, i) => ({ x: Math.cos(i / 12 * Math.PI) * (1 + r + gap), y: Math.sin(i / 12 * Math.PI) * (1 + r + gap), r })) : [];
-      for (const a of placed) for (const b of placed) {
-        if (a === b) continue;
-        const ra = a.r + r + gap; const rb = b.r + r + gap; const dx = b.x - a.x; const dy = b.y - a.y; const d = Math.hypot(dx, dy);
-        if (d > ra + rb) continue;
-        const l = (ra * ra - rb * rb + d * d) / (2 * d); const c = Math.sqrt(Math.max(0, ra * ra - l * l));
-        spots.push({ x: a.x + (l * dx - c * dy) / d, y: a.y + (l * dy + c * dx) / d, r });
-      }
-      const far = (s) => Math.hypot(s.x / aspect, s.y);
-      best = spots.filter((s) => placed.every((p) => Math.hypot(s.x - p.x, s.y - p.y) >= s.r + p.r + gap - 1e-6)).sort((a, b) => far(a) - far(b))[0];
-      if (!best) continue;
-    }
-    placed.push({ ...best, it });
-  }
-  const x0 = Math.min(...placed.map((p) => p.x - p.r)); const x1 = Math.max(...placed.map((p) => p.x + p.r));
-  const y0 = Math.min(...placed.map((p) => p.y - p.r)); const y1 = Math.max(...placed.map((p) => p.y + p.r));
-  const k = Math.min((W - 20) / (x1 - x0), (H - 20) / (y1 - y0), 110);
-  placed.forEach((p, i) => {
-    const size = p.r * k * 2; const short = p.it.host.split('.').slice(-2).join('.');
-    field.append(h('div', { className: 'bubble', title: `${p.it.host}: ${fmt(p.it.count)} blocked`, 'data-host': p.it.host, style: { '--i': i, width: size + 'px', height: size + 'px', left: W / 2 + (p.x - (x0 + x1) / 2) * k + 'px', top: H / 2 + (p.y - (y0 + y1) / 2) * k + 'px' } },
-      size > 74 && h('b', {}, short), size > 50 && h('span', { className: 'num small' }, fmt(p.it.count))));
-  });
 }
 
 // ---- frame ----
@@ -339,32 +276,16 @@ function go(to) {
   if (to === page && shownKey) return;
   page = to;
   const i = PAGES.findIndex((p) => p[0] === to);
-  $('#marker').style.transform = `translateY(${i * 72}px)`;
-  [...$('#backdrops').children].forEach((d, j) => d.classList.toggle('on', i === j));
   $('#rail').querySelectorAll('button').forEach((b, j) => (i === j ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   render(true);
 }
-for (const [id, name, c] of PAGES) {
-  $('#backdrops').append(h('div', { style: { '--glow': c.glow, '--warm': c.warm, '--top': c.top, '--bottom': c.bottom } }));
+for (const [id, name] of PAGES) {
   const b = h('button', { onclick: () => go(id) }, icon(id), name);
   $('#rail').append(b);
 }
 document.addEventListener('input', (e) => { if (e.target.matches('textarea, input[type=text], input[type=number]')) e.target.dirty = true; });
 document.addEventListener('change', (e) => { e.target.dirty = false; });
 for (const b of document.querySelectorAll('[data-win]')) b.onclick = () => window.still.window({ action: b.dataset.win });
-
-// light that follows the pointer
-let gx = 0; let gy = 0; let tx = 0; let ty = 0; let running = false;
-const glide = () => { gx += (tx - gx) * .16; gy += (ty - gy) * .16; $('#glow').style.transform = `translate(${gx}px,${gy}px)`; running = Math.abs(tx - gx) + Math.abs(ty - gy) > .5; if (running) requestAnimationFrame(glide); };
-addEventListener('pointermove', (e) => {
-  if ($('#glow').style.opacity !== '1') { gx = e.clientX; gy = e.clientY; $('#glow').style.opacity = 1; }
-  tx = e.clientX; ty = e.clientY; if (!running) { running = true; requestAnimationFrame(glide); }
-  const card = e.target.closest?.('.card'); if (!card) return;
-  const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width; const y = (e.clientY - r.top) / r.height;
-  for (const [k, v] of [['--x', x * 100 + '%'], ['--y', y * 100 + '%'], ['--tx', (x - .5) * 2], ['--ty', (.5 - y) * 2]]) card.style.setProperty(k, v);
-});
-document.addEventListener('pointerout', (e) => { const c = e.target.closest?.('.tilt'); if (c && !c.contains(e.relatedTarget)) { c.style.setProperty('--tx', 0); c.style.setProperty('--ty', 0); } });
-document.documentElement.addEventListener('pointerleave', () => { $('#glow').style.opacity = 0; });
 
 window.still.onState((s) => { S = s; render(); });
 window.still.onStats((s) => { if (S) { S.stats = s; live.stats && live.stats(); } });

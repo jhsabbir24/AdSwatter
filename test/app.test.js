@@ -56,12 +56,22 @@ test('nothing in Windows changes before the person agrees, and everything is und
     await still('change', { patch: { cookieMinutes: 180, allowedSites: [] } });
   });
   await t.test('every page opens', async () => {
-    for (const name of ['Ad blocker', 'Tracking', 'Safety', 'Family', 'Filtering log', 'Settings', 'Protection']) {
+    for (const name of ['Ad blocker', 'Tracking', 'Safe browsing', 'Family', 'Activity', 'Settings', 'Help', 'Protection']) {
       await page.click(`#rail button:has-text("${name}")`);
       await page.waitForTimeout(700);
       if (shots) await page.screenshot({ path: `${shots}/${name}.png` });
     }
     assert.deepEqual(page.errors, []);
+  });
+  await t.test('the report has no web addresses in it', async () => {
+    const out = path.join(dir, 'report.txt');
+    fs.appendFileSync(path.join(env.ADSWATTER_DATA, 'log.txt'), 'Error at https://secret.example.com/a?b=1 for private.example.org in C:\\\\Users\\\\Someone\\\\x.js\n');
+    await app.evaluate(({ dialog }, filePath) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath }); }, out);
+    assert.equal((await still('report')).value, true);
+    const text = fs.readFileSync(out, 'utf8');
+    assert.match(text, /AdSwatter \d+\.\d+\.\d+/);
+    assert.match(text, /lists: .*easylist/);
+    assert.doesNotMatch(text, /example\.|Someone/);
   });
   await t.test('the family password guards the settings', async () => {
     await still('password', { next: 'secret' });
