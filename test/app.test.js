@@ -63,6 +63,22 @@ test('nothing in Windows changes before the person agrees, and everything is und
     }
     assert.deepEqual(page.errors, []);
   });
+  await t.test('a site can keep its ads', async () => {
+    const config = async () => (await still('get')).value.config;
+    await page.click('#rail button:has-text("Ad blocker")');
+    await page.click('input[aria-label="Show ads: Facebook"]');
+    await page.waitForFunction(() => window.still.get().then((r) => r.value.config.adSites.length === 1));
+    await page.fill('.section:has-text("Show ads on these sites") input[type=text]', 'https://www.example.com/page');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.chip:has-text("example.com")');
+    await page.click('input[aria-label="Show ads: Microsoft Edge"]');
+    await page.waitForFunction(() => window.still.get().then((r) => r.value.config.adBrowsers[0] === 'edge'));
+    assert.deepEqual((await config()).adSites, ['facebook.com', 'example.com']);
+    await page.click('input[aria-label="Show ads: Facebook"]');
+    await page.waitForFunction(() => window.still.get().then((r) => r.value.config.adSites.length === 1));
+    assert.deepEqual((await config()).adSites, ['example.com']);
+    await still('change', { adSites: [], adBrowsers: [] });
+  });
   await t.test('the report has no web addresses in it', async () => {
     const out = path.join(dir, 'report.txt');
     fs.appendFileSync(path.join(env.ADSWATTER_DATA, 'log.txt'), 'Error at https://secret.example.com/a?b=1 for private.example.org in C:\\Users\\Someone Else\\x.js\n');

@@ -39,6 +39,8 @@ async function createWorld() {
     if (req.url === '/file.zip') { const b = crypto.createHash('sha256').update('x').digest(); res.writeHead(200, { 'content-type': 'application/zip', 'content-disposition': 'attachment; filename=file.zip', 'content-length': 32 * 200000 }); let i = 0; const go = () => { while (i++ < 200000) if (!res.write(b)) return res.once('drain', go); res.end(); }; return go(); }
     if (req.url === '/setup') { res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-disposition': 'attachment; filename="setup.exe"' }); return res.end('MZ'); }
     if (req.url === '/frame') return html(PAGE('<img src="https://third.example.net/cookie.png">'));
+    if (req.url === '/adpage') return html(PAGE('<iframe src="https://ads.doubleclick.net/adframe"></iframe><a id="click" href="https://ads.doubleclick.net/click">ad</a><a id="link" href="https://other.example.net/">link</a>'));
+    if (req.url === '/adframe') return html('<!doctype html><script src="https://pagead2.googlesyndication.com/pagead/show_ads.js"></script>AD');
     if (req.url === '/echo') { let b = ''; req.on('data', (c) => (b += c)); return req.on('end', () => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ got: b.length, headers: req.headers })); }); }
     if (req.url === '/cookie.png') { res.writeHead(200, { 'content-type': 'image/png', 'set-cookie': ['id=1; Expires=Fri, 01 Jan 2038 00:00:00 GMT; SameSite=None; Secure', 's=2; SameSite=None; Secure'] }); return res.end(); }
     if (req.url.endsWith('.js')) { res.writeHead(200, { 'content-type': 'text/javascript', 'alt-svc': 'h3=":443"' }); return res.end(`window.loaded=(window.loaded||[]).concat(${JSON.stringify(host)})`); }

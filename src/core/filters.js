@@ -8,6 +8,9 @@ const { LISTS, RESOURCES, parseHosts, hostInSet } = require('./lists');
 
 const DAY = 86400000;
 
+// The tracker lists name these too, but without them no ad appears where the person wants ads.
+const SERVES_ADS = /^https?:\/\/([a-z0-9-]+\.)*(doubleclick\.net|googlesyndication\.com|googletagservices\.com|googleadservices\.com|adtrafficquality\.google|amazon-adsystem\.com|adnxs\.com|criteo\.(com|net)|rubiconproject\.com|pubmatic\.com|openx\.net|taboola\.com|outbrain\.com)[/:]/i;
+
 class Filters {
   constructor(dir, log = () => {}) {
     this.dir = dir;
@@ -114,7 +117,7 @@ class Filters {
     if (!r.match) return null;
     // Opening a page is only stopped when its whole site is listed, not for a word in its address.
     if (details.type === 'main_frame' && !(r.filter && r.filter.isHostnameAnchor() && !r.filter.getFilter())) return null;
-    const by = r.filter && this.trackerIds.has(r.filter.getId()) ? 'trackers' : 'ads';
+    const by = r.filter && this.trackerIds.has(r.filter.getId()) && !SERVES_ADS.test(details.url) ? 'trackers' : 'ads';
     if (by === 'ads' ? config.adBlocking === false : config.tracking === false) return null;
     return { by, redirect: r.redirect };
   }

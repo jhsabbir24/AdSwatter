@@ -33,6 +33,7 @@ class Core extends EventEmitter {
     this.client = fs.readFileSync(path.join(__dirname, 'client.bundle.js'), 'utf8');
     this.threatPasses = new Set();
     this.tokens = new Map();
+    this.adFrames = new Map(); // ad windows inside pages where the person wants ads, and when they opened
     this.pinned = new Set(); // sites whose client refused our certificate
     this.sockets = new Set();
   }
@@ -103,17 +104,22 @@ class Core extends EventEmitter {
     await this.inner.stop();
   }
 
+  // What such a window loads names the window as its page, not the page around it.
+  isAdFrame(host) { return Date.now() - (this.adFrames.get(host) || 0) < 10 * 60000; }
+
   blocksSocket(req) {
     const url = req.url.replace(/^ws/, 'http');
     const source = req.headers.origin && req.headers.origin !== 'null' ? req.headers.origin : url;
     const host = R.hostOf(url);
     const site = R.hostOf(source);
     if (!this.config.enabled || R.listed(this.config.allowedSites, site) || R.listed(this.config.allowedSites, host)) return false;
-    const hit = this.filters.match({ url, sourceUrl: source, type: 'websocket' }, this.config);
+    const hit = this.filters.match({ url, sourceUrl: source, type: 'websocket' }, this.adConfig(source, req.headers['user-agent']));
     if (!hit || !hit.by) return false;
     this.record({ url: req.url, host, site, type: 'websocket', action: 'blocked', by: hit.by });
     return true;
   }
+
+  adConfig(page, ua) { return R.wantsAds(this.config, page, ua) || this.isAdFrame(R.hostOf(page)) ? { ...this.config, adBlocking: false } : this.config; }
 
   // "DIRECT" at the end keeps the internet working if this app is ever not running.
   pac() {
@@ -155,7 +161,7 @@ class Core extends EventEmitter {
     if (allowed) return 'tunnel';
     if (cfg.browsingSecurity && this.filters.isThreat(host) && !this.threatPasses.has(host)) return 'threats';
     if (!isBrowser(ua) && !cfg.otherPrograms) return 'tunnel';
-    const hit = this.filters.match({ url: `https://${host}/`, sourceUrl: 'https://app.invalid/', type: 'xmlhttprequest' }, cfg);
+    const hit = this.filters.match({ url: `https://${host}/`, sourceUrl: 'https://app.invalid/', type: 'xmlhttprequest' }, this.adConfig(`https://${host}/`, ua));
     return hit && hit.by ? hit.by : 'tunnel';
   }
   opens(host, port, ua, allowed) {

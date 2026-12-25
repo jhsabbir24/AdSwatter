@@ -37,7 +37,7 @@ function createStep(core) {
     static fromDefinition(defn) { return Object.assign(new FilterStep(), defn); }
 
     async handle(req, res, options) {
-      const cfg = core.config;
+      let cfg = core.config;
       const url = new URL(req.url);
       const headers = req.headers;
       const type = typeOf(headers, url.pathname);
@@ -59,6 +59,17 @@ function createStep(core) {
       if (url.pathname.startsWith(core.secretPath)) return this.internal(req, reply, url);
 
       const allowed = !cfg.enabled || R.listed(cfg.allowedSites, site) || R.listed(cfg.allowedSites, host);
+      if (cfg.adBlocking) {
+        // Where the person wants ads, only the ad part of the filter is off.
+        const ua = headers['user-agent'];
+        const isAd = () => core.filters.match({ url: url.href, sourceUrl: source, type }, cfg)?.by === 'ads';
+        const wanted = R.wantsAds(cfg, source, ua);
+        const inAd = !wanted && core.isAdFrame(R.hostOf(source));
+        // A click on such an ad goes through the ad company. The page behind it is an ordinary page again.
+        const click = !wanted && type === 'main_frame' && !hidden && (R.wantsAds(cfg, referer, ua) || core.isAdFrame(R.hostOf(referer))) && isAd();
+        if (type === 'sub_frame' && (inAd || (wanted && isAd()))) core.adFrames.set(host, Date.now());
+        if (wanted || inAd || click) cfg = { ...cfg, adBlocking: false };
+      }
       const record = (action, by) => core.record({ url: url.href, host, site, type, action, by });
 
       const passLink = () => `${core.secretPath}pass?t=${core.passToken(host)}&u=${encodeURIComponent(url.pathname + url.search)}`;
@@ -123,7 +134,7 @@ function createStep(core) {
         }
         if (!allowed) {
           raw = this.cleanResponse(raw, { headers, isDoc });
-          if (isDoc && status !== 204 && status !== 304 && req.method !== 'HEAD') stages = this.rewritePage(raw, { url, type, source });
+          if (isDoc && status !== 204 && status !== 304 && req.method !== 'HEAD') stages = this.rewritePage(raw, { url, type, source, cfg });
         }
         writeHead(res, status, message, raw);
         if (res.flushHeaders) res.flushHeaders();
@@ -181,8 +192,7 @@ function createStep(core) {
     }
 
     // Changes the headers in place and returns the streams the page must go through.
-    rewritePage(raw, { url, type, source }) {
-      const cfg = core.config;
+    rewritePage(raw, { url, type, source, cfg }) {
       const contentType = first(raw, 'content-type') || '';
       if (!/^text\/html/i.test(contentType) || /utf-16/i.test(contentType)) return [];
       if (/attachment/i.test(first(raw, 'content-disposition') || '')) return [];
@@ -190,7 +200,7 @@ function createStep(core) {
       if (unpack === undefined || !core.filters.engine) return [];
 
       const engine = core.filters.engine;
-      const cosmetic = cfg.adBlocking && !(cfg.showSearchAds && R.isSearchPage(url.href));
+      const cosmetic = cfg.adBlocking;
       const scripts = Object.keys(R.API_BLOCKS).filter((k) => cfg.tracking && cfg.block && cfg.block[k]).map((k) => R.API_BLOCKS[k]);
       let styles = '';
       let extended = [];
