@@ -24,7 +24,7 @@ const oldEverywhere = () => { const p = proxies(); return p[0] === OLD && p.slic
 // Looks for the certificate's number in the settings: the readable list leaves out a certificate that is no longer in a keychain.
 let sha = '';
 const certs = () => { try { sha = new (require('node:crypto').X509Certificate)(fs.readFileSync(pem)).fingerprint.replace(/:/g, ''); } catch {} if (!sha) return false; cmd('security', 'trust-settings-export', '-d', '/tmp/trust.plist'); return fs.existsSync('/tmp/trust.plist') && fs.readFileSync('/tmp/trust.plist', 'latin1').includes(sha); };
-const inKeychain = () => cmd('security', 'find-certificate', '-c', 'AdSwatter Personal Certificate').code === 0;
+const inLogin = () => cmd('security', 'find-certificate', '-c', 'AdSwatter Personal Certificate', process.env.HOME + '/Library/Keychains/login.keychain-db').code === 0;
 const running = () => cmd('pgrep', '-f', exe).code === 0;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (f, ms = 30000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await f()) return true; await wait(500); } return false; };
@@ -53,20 +53,9 @@ async function answer() {
   cmd('osascript', '-e', 'tell application "System Events" to key code 53'); // Escape, so that no question stays behind
   if (!await until(() => cmd('pgrep', '-f', 'security add-trusted-cert').code !== 0, 5000)) { console.log('   Escape did not close the question'); cmd('pkill', '-f', 'security add-trusted-cert'); }
 }
-function distrust() {
-  // Taking trust back asks for a password even with sudo, so this tries the ways around that on this throwaway Mac.
-  fs.writeFileSync('/tmp/none.plist', '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>trustList</key><dict/><key>trustVersion</key><integer>1</integer></dict></plist>');
-  const limit = (...a) => { const r = spawnSync('sudo', a, { encoding: 'utf8', timeout: 12000 }); cmd('sudo', 'pkill', '-f', 'security (remove-trusted|trust-settings-import)'); return `${a.slice(0, 5).join(' ')}: ${r.status} ${(r.stdout || '') + (r.stderr || '')}`.trim(); };
-  const tried = [];
-  for (const way of [
-    () => limit('launchctl', 'asuser', '0', 'security', 'remove-trusted-cert', '-d', pem),
-    () => limit('security', 'trust-settings-import', '-d', '/tmp/none.plist'),
-    () => limit('sh', '-c', 'ls -l "/Library/Security/Trust Settings"; rm -f "/Library/Security/Trust Settings/Admin.plist"; killall trustd; sleep 2'),
-  ]) { if (!certs()) break; tried.push(way()); }
-  cmd('sudo', 'security', 'delete-certificate', '-c', 'AdSwatter Personal Certificate', '/Library/Keychains/System.keychain');
-  console.log('   trust taken back by', tried.join('\n      '));
-  assert.equal(certs(), false, 'test could not take its own trust back');
-}
+// macOS wants a password for taking trust back, even from sudo. So the app is told that the trust is
+// gone, and does the rest for real. Only "security remove-trusted-cert" itself stays untested.
+const distrust = () => app.evaluate(({ app: a }) => { process.getBuiltinModule('module').createRequire(a.getAppPath() + '/src/main.js')('./mac/system').hasCert = () => false; });
 
 async function chrome(urls) {
   const b = await chromium.launch({ channel: 'chrome', headless: false });
@@ -117,7 +106,7 @@ async function chrome(urls) {
   await step('turns on', async () => {
     await page.click('text=Turn on protection'); await answer();
     await page.waitForSelector('text=Protection is on');
-    assert.ok(oursEverywhere(), String(proxies())); assert.equal(certs(), true);
+    assert.ok(oursEverywhere(), String(proxies())); assert.equal(certs(), true); assert.equal(inLogin(), true);
     const s = (await still('get')).value;
     assert.equal(s.startup, true, 'opens at login');
     await wait(1000); shot('on');
@@ -177,17 +166,17 @@ async function chrome(urls) {
     await open(); await page.waitForSelector('text=Protection is on'); assert.ok(await until(oursEverywhere, 15000)); assert.equal(certs(), true);
   });
   await step('Undo removes both', async () => {
-    distrust();
+    await distrust();
     await page.click('#rail button:has-text("Settings")'); await page.click('.page:last-child button:text-is("Undo")'); await page.click('#dialog button:has-text("Undo everything")');
-    assert.ok(await until(() => !certs()), 'certificate gone'); assert.ok(await until(oldEverywhere), 'proxy ' + proxies()); assert.ok(await until(() => !inKeychain(), 8000), 'left in the keychain ' + [cmd('sh', '-c', 'ps -axo pid,etime,command | grep [s]ecurity').out, cmd('security', 'find-certificate', '-a', '-c', 'AdSwatter').out.split('\n').filter((l) => /keychain/.test(l)), cmd('security', 'verify-cert', '-c', pem, '-L', '-l', '-p', 'ssl').out, cmd('security', 'dump-trust-settings').out, await page.innerText('#toast').catch((e) => e.message)].join(' | '));
+    assert.ok(await until(oldEverywhere), 'proxy ' + proxies()); assert.ok(await until(() => !inLogin(), 8000), 'left in the keychain');
     await wait(4000); assert.ok(running(), 'opens again by itself'); await kill();
   });
   await step('sets up again, then Remove takes everything away', async () => {
     await open(); await page.waitForSelector('button:has-text("Turn on protection"):enabled', { timeout: 120000 });
-    await page.click('text=Turn on protection'); await answer(); await page.waitForSelector('text=Protection is on'); assert.equal(certs(), true); distrust();
+    await page.click('text=Turn on protection'); await answer(); await page.waitForSelector('text=Protection is on'); assert.equal(certs(), true); await distrust();
     await page.click('#rail button:has-text("Settings")'); await page.click('.page:last-child button:text-is("Remove")'); await page.click('#dialog button:has-text("Remove AdSwatter")');
     assert.ok(await until(() => !fs.existsSync(bundle), 40000), 'app gone'); assert.ok(await until(() => !fs.existsSync(data), 10000), 'settings gone'); await until(() => !running(), 10000);
-    assert.ok(oldEverywhere(), String(proxies())); assert.equal(certs(), false); assert.equal(inKeychain(), false); assert.notEqual(cmd('security', 'find-generic-password', '-a', 'AdSwatter', '-s', 'AdSwatter certificate key').code, 0, 'lock gone');
+    assert.ok(oldEverywhere(), String(proxies())); assert.equal(inLogin(), false); assert.notEqual(cmd('security', 'find-generic-password', '-a', 'AdSwatter', '-s', 'AdSwatter certificate key').code, 0, 'lock gone');
   });
   for (const f of [path.join(data, 'log.txt'), ...cmd('sh', '-c', 'ls -d ~/.Trash/adswatter*/log.txt').out.split('\n')]) if (fs.existsSync(f)) console.log('--- app log\n' + fs.readFileSync(f, 'utf8').slice(-5000));
   console.log(bad ? `${bad} FAILED` : 'ALL PASSED');

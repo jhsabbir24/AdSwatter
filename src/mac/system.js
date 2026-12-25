@@ -143,13 +143,13 @@ module.exports = {
   async addCert(pem) {
     const keychain = loginKeychain();
     try { await withFile('AdSwatter.pem', pem, (f) => run(SECURITY, ['add-trusted-cert', '-r', 'trustRoot', '-p', 'ssl', '-k', keychain, f])); } catch {
-      if (!hasCert(pem)) await run(SECURITY, ['delete-certificate', '-Z', thumb(pem), keychain]).catch(() => {}); // it was added, but the person said no to trusting it
+      if (!this.hasCert(pem)) await run(SECURITY, ['delete-certificate', '-Z', thumb(pem), keychain]).catch(() => {}); // it was added, but the person said no to trusting it
     }
-    return hasCert(pem);
+    return this.hasCert(pem);
   },
   async removeCert(pem) {
-    if (hasCert(pem)) await withFile('AdSwatter.pem', pem, (f) => run(SECURITY, ['remove-trusted-cert', f])).catch(() => {});
-    if (hasCert(pem)) return false;
+    if (this.hasCert(pem)) await withFile('AdSwatter.pem', pem, (f) => run(SECURITY, ['remove-trusted-cert', f])).catch(() => {});
+    if (this.hasCert(pem)) return false;
     await run(SECURITY, ['delete-certificate', '-Z', thumb(pem), loginKeychain()]).catch(() => {});
     return true;
   },
