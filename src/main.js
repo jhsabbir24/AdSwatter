@@ -3,6 +3,7 @@ const { app, BrowserWindow, Tray, Menu, ipcMain, dialog, nativeImage, nativeThem
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { spawn } = require('node:child_process');
 const { Store, Stats } = require('./store');
 const defaults = require('./core/defaults');
 const MAC = process.platform === 'darwin';
@@ -218,6 +219,8 @@ const api = {
       core?.kill();
       if (app.isPackaged) await shell.trashItem(path.resolve(process.execPath, '../../..'));
       await shell.trashItem(app.getPath('userData')).catch(log);
+      // Closing writes a few browser files into that folder again. This waits for the end and clears them.
+      spawn('/bin/sh', ['-c', 'while kill -0 "$1" 2>/dev/null; do sleep 0.2; done; sleep 1; rm -rf "$2"', 'sh', String(process.pid), app.getPath('userData')], { detached: true, stdio: 'ignore' }).unref();
       return app.exit(0);
     }
     // A new certificate will be needed if protection is turned on again.

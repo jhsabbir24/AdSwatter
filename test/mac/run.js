@@ -175,7 +175,7 @@ async function chrome(urls) {
     await open(); await page.waitForSelector('button:has-text("Turn on protection"):enabled', { timeout: 120000 });
     await page.click('text=Turn on protection'); await answer(); await page.waitForSelector('text=Protection is on'); assert.equal(certs(), true); await distrust();
     await page.click('#rail button:has-text("Settings")'); await page.click('.page:last-child button:text-is("Remove")'); await page.click('#dialog button:has-text("Remove AdSwatter")');
-    assert.ok(await until(() => !fs.existsSync(bundle), 40000), 'app gone'); assert.ok(await until(() => !fs.existsSync(data), 10000), 'settings gone'); await until(() => !running(), 10000);
+    assert.ok(await until(() => !fs.existsSync(bundle), 40000), 'app gone'); assert.ok(await until(() => !running(), 10000), 'closed'); assert.ok(await until(() => !fs.existsSync(data), 10000), 'settings gone'); await until(() => !running(), 10000);
     assert.ok(oldEverywhere(), String(proxies())); assert.equal(inLogin(), false); assert.notEqual(cmd('security', 'find-generic-password', '-a', 'AdSwatter', '-s', 'AdSwatter certificate key').code, 0, 'lock gone');
   });
   for (const f of [path.join(data, 'log.txt'), ...cmd('sh', '-c', 'ls -d ~/.Trash/adswatter*/log.txt').out.split('\n')]) if (fs.existsSync(f)) console.log('--- app log\n' + fs.readFileSync(f, 'utf8').slice(-5000));
