@@ -66,6 +66,11 @@ async function browse(channel, urls) {
   const clicker = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'yes.ps1')], { stdio: 'inherit' });
   cmd('reg', 'add', KEY, '/v', 'AutoConfigURL', '/t', 'REG_SZ', '/d', OLD, '/f');
   await step('installs', async () => { const r = cmd(installer, '/S'); assert.equal(r.code, 0, r.out); assert.ok(await until(() => fs.existsSync(exe))); });
+  await step('names Sabbir as the developer', async () => {
+    const about = cmd('powershell', '-NoProfile', '-Command', `$v = (Get-Item '${exe}').VersionInfo; $v.CompanyName + '|' + $v.LegalCopyright; (Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' | Where-Object DisplayName -like 'AdSwatter*').Publisher`).out.trim();
+    assert.match(about, /^Sabbir\|.*2026 Sabbir\s+Sabbir$/, about);
+    return about.replace(/\s+/g, ' ');
+  });
   await step('changes nothing before the person agrees', async () => {
     await open();
     await page.waitForSelector('button:has-text("Turn on protection"):enabled', { timeout: 120000 });

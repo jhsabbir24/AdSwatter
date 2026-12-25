@@ -231,7 +231,7 @@ const VIEWS = {
         answer('Everything stays on this computer', 'Pages are filtered here. AdSwatter has no account and sends nothing about you to anyone.'),
         answer('What it saves', 'Only counts and the names of blocked ad companies. The pages you visit are never saved.'),
         answer('What it downloads', 'Filter lists, a few times a day, from the projects that make them.')),
-      group(3, 'About', row(`AdSwatter ${S.version}`, 'Free to use, with no account and no subscription. Filter lists by EasyList, uBlock Origin, Scam Blocklist and Steven Black, each under its own licence.', h('button', { className: 'pill', onclick: () => call('licences').catch(() => {}) }, 'Licences')),
+      group(3, 'About', row(`AdSwatter ${S.version}`, 'Developed by Sabbir. Free to use, with no account and no subscription. Filter lists by EasyList, uBlock Origin, Scam Blocklist and Steven Black, each under its own licence.', h('button', { className: 'pill', onclick: () => call('licences').catch(() => {}) }, 'Licences')),
         row('Something is wrong?', 'Saves a small text file that you can send for help. It has no web addresses in it.', h('button', { className: 'pill', onclick: () => call('report').then((x) => x && toast('The report is saved.')).catch(() => {}) }, 'Save a report'))))];
   },
 };

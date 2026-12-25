@@ -1,6 +1,6 @@
 {
   "name": "adswatter",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Blocks ads and trackers in every browser. No account, no subscription.",
   "main": "src/main.js",
   "scripts": {
@@ -9,7 +9,7 @@
     "test": "npm run bundle && node --test --test-force-exit test/filter.test.js test/app.test.js test/mac/plan.test.js",
     "dist": "npm run bundle && node scripts/licences.js && node scripts/dist.js"
   },
-  "author": "AdSwatter",
+  "author": "Sabbir",
   "license": "UNLICENSED",
   "dependencies": {
     "@ghostery/adblocker": "2.20.3",
@@ -90,6 +90,6 @@
     },
     "npmRebuild": false,
     "publish": null,
-    "copyright": "Copyright © 2026 AdSwatter"
+    "copyright": "Copyright © 2026 Sabbir"
   }
 }

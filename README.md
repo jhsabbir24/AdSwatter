@@ -2,6 +2,8 @@
 
 An ad and tracker blocker for Windows that works in every browser. No account, no subscription.
 
+Developed by Sabbir.
+
 - `npm install`, then `npm start` to run it. On anything but Windows it uses a stand-in for the Windows settings.
 - `npm test` runs the checks (needs Chrome and a display).
 - `npm run dist` makes the installer. When building on Linux, first run
