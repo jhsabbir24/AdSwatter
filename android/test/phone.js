@@ -12,7 +12,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (f, ms = 30000, every = 700) => { const end = Date.now() + ms; let v; while (Date.now() < end) { try { v = await f(); if (v) return v; } catch {} await wait(every); } return false; };
 const shot = (name) => { const r = spawnSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8, timeout: 30000 }); fs.writeFileSync(path.join(out, name + '.png'), r.stdout); };
 let bad = 0;
-const keepLog = () => { const l = sh('logcat -d -s AdSwatter AndroidRuntime:E DEBUG libc:F linker'); fs.writeFileSync(path.join(out, 'log.txt'), l); return l; };
+const keepLog = () => { const l = sh('logcat -d -s AdSwatter AndroidRuntime:E DEBUG libc linker ActivityManager').split('\n').filter((x) => !/ActivityManager/.test(x) || /adswatter/.test(x)).join('\n') + sh(`dumpsys activity exit-info ${APP}`); fs.writeFileSync(path.join(out, 'log.txt'), l); return l; };
 async function step(name, f) {
   const t = Date.now();
   try { const note = await f(); console.log(`PASS ${name} (${Date.now() - t} ms)${note ? ': ' + note : ''}`); }
@@ -76,6 +76,14 @@ async function visit(url, name, ms = 6000) {
   await step('before: ad servers can be reached', async () => { const a = await until(() => address('doubleclick.net'), 60000); assert.ok(a && !/^0\./.test(a), 'got ' + a); return a; });
 
   await step('installs and opens', async () => { const r = run('install', '-r', '-g', apk); assert.match(r, /Success/); await openApp(); await wait(1500); shot('01-first'); const s = await S(); assert.equal(s.config.enabled, false); });
+  await step('makes its certificate and saves it', async () => {
+    await openApp(); await app.js('go("web")'); await wait(900); shot('05-web');
+    await press('.steps .pill.main');
+    assert.ok(await until(async () => (await S()).status.certificate, 60000), 'no certificate');
+    const f = await until(() => { const l = sh('ls -l /sdcard/Download/'); return /AdSwatter certificate\.crt/.test(l) && l; }); assert.ok(f, sh('ls /sdcard/Download'));
+    assert.match(sh('cat "/sdcard/Download/AdSwatter certificate.crt"'), /BEGIN CERTIFICATE/); assert.doesNotMatch(sh('cat "/sdcard/Download/AdSwatter certificate.crt"'), /PRIVATE/);
+    await wait(800); shot('06-saved');
+  });
   await step('turns on after Android asks', async () => {
     await press('#shield'); await wait(3500); shot('02-question');
     await tap(/^(OK|Allow)$/i);
@@ -90,14 +98,6 @@ async function visit(url, name, ms = 6000) {
   });
   await step('the internet still works in Chrome', async () => { const i = await visit('https://www.bbc.com/news', '04-chrome-names-only'); assert.ok(i.text > 1000, JSON.stringify(i)); return JSON.stringify(i); });
 
-  await step('makes its certificate and saves it', async () => {
-    await openApp(); await app.js('go("web")'); await wait(900); shot('05-web');
-    await press('.steps .pill.main');
-    assert.ok(await until(async () => (await S()).status.certificate, 60000), 'no certificate');
-    const f = await until(() => { const l = sh('ls -l /sdcard/Download/'); return /AdSwatter certificate\.crt/.test(l) && l; }); assert.ok(f, sh('ls /sdcard/Download'));
-    assert.match(sh('cat "/sdcard/Download/AdSwatter certificate.crt"'), /BEGIN CERTIFICATE/); assert.doesNotMatch(sh('cat "/sdcard/Download/AdSwatter certificate.crt"'), /PRIVATE/);
-    await wait(800); shot('06-saved');
-  });
   await step("installs it through Android's settings, by the steps in the app", async () => {
     sh('am start -a android.settings.SECURITY_SETTINGS'); await wait(2500); shot('07-settings');
     // Where the search leads to.

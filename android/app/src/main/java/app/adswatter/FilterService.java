@@ -23,6 +23,7 @@ public class FilterService extends Service {
                 try {
                     System.loadLibrary("node");
                     System.loadLibrary("starter");
+                    Log.i("AdSwatter", "filter starts");
                     code = run(new String[] {"node", new File(dir, "filter/main.js").getPath(), new File(dir, SOCKET).getPath()}, getCacheDir().getPath());
                 } catch (Throwable e) { Log.e("AdSwatter", "filter", e); }
                 Log.w("AdSwatter", "filter ended " + code);
