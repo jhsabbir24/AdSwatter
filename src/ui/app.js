@@ -1,5 +1,8 @@
 'use strict';
 const $ = (s) => document.querySelector(s);
+const MAC = window.still.mac;
+if (MAC) document.documentElement.classList.add('mac');
+const KEYS = MAC ? 'Option + Shift + X' : 'Alt + Shift + X';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function h(tag, props = {}, ...kids) {
   const el = document.createElement(tag);
@@ -162,7 +165,7 @@ const VIEWS = {
     dim('adBlocking', h('div', { className: 'listbar' }, h('p', { className: 'soft' }, `${fmt(S.status.rules)} rules in use`), h('button', { className: 'pill', onclick: addList }, 'Add a filter'), h('button', { className: 'pill main', disabled: S.status.busy, onclick: () => call('update').then(() => toast(S.status.failed.length ? 'Some lists could not be updated.' : 'Your filters are up to date.')).catch(() => {}) }, S.status.busy ? 'Updating' : 'Check for updates')),
       group(0, 'Search', option('showSearchAds', 'Keep ads in search results', 'Leaves result pages on Google, Bing and others as they are.')),
       Object.entries(names).map(([g, t], i) => listGroup(i + 1, t, g)),
-    group(5, 'My rules', h('p', { className: 'soft small', style: { padding: '13px 0 10px' } }, 'Press Alt + Shift + X on any web page, then click something to hide it. It is saved here, one rule per line.'), rules,
+    group(5, 'My rules', h('p', { className: 'soft small', style: { padding: '13px 0 10px' } }, `Press ${KEYS} on any web page, then click something to hide it. It is saved here, one rule per line.`), rules,
       h('div', { style: { padding: '10px 0 14px' } }, h('button', { className: 'pill', onclick: () => change({ rules: rules.value }).then(() => toast('Your rules are saved.')) }, 'Save rules'))),
     group(6, 'Allowed sites', h('p', { className: 'soft small', style: { padding: '13px 0 10px' } }, "AdSwatter leaves these sites alone. Use it to support a site, or if a page doesn't work."), sites('allowedSites', 'example.com')))];
   },
@@ -188,8 +191,8 @@ const VIEWS = {
 
   family() {
     const off = !S.config.parental;
-    return [moduleHead('family', 'Family', 'Blocks adult sites in every browser on this Windows account.', 'parental'), dim('parental',
-      group(0, 'Parental control', option('safeSearch', 'Safe search', 'For Google, Bing, DuckDuckGo, Yahoo and YouTube.', off), option('blockPrograms', 'Block program downloads', 'Stops .exe, .msi and similar files.', off)),
+    return [moduleHead('family', 'Family', `Blocks adult sites in every browser on this ${MAC ? 'Mac' : 'Windows'} account.`, 'parental'), dim('parental',
+      group(0, 'Parental control', option('safeSearch', 'Safe search', 'For Google, Bing, DuckDuckGo, Yahoo and YouTube.', off), option('blockPrograms', 'Block program downloads', MAC ? 'Stops .dmg, .pkg and similar files.' : 'Stops .exe, .msi and similar files.', off)),
       group(1, 'Sites to block', h('p', { className: 'soft small', style: { padding: '13px 0 10px' } }, 'These are blocked while parental control is on.'), sites('parentalBlock', 'games.example.com')),
       group(2, 'Sites that are always fine', h('div', { style: { height: '14px' } }), sites('parentalAllow', 'school.example.com')),
       group(3, 'Password', row(S.hasPassword ? 'A password protects these settings' : 'Protect these settings with a password', 'It is also needed to turn off protection.', h('div', { style: { display: 'flex', gap: '8px' } },
@@ -200,14 +203,15 @@ const VIEWS = {
   settings() {
     const scripts = S.config.userscripts;
     return [moduleHead('settings', 'Settings', 'How AdSwatter works on this computer.'), h('div', { className: 'scroll' },
-      group(0, 'General', row('Start with Windows', 'Opens quietly in the tray.', toggle(S.startup, (on) => call('startup', { on })))),
+      group(0, 'General', row(MAC ? 'Open at login' : 'Start with Windows', MAC ? 'Opens quietly in the menu bar.' : 'Opens quietly in the tray.', toggle(S.startup, (on) => call('startup', { on })))),
       group(1, 'What gets filtered', option('filterHttps', 'Filter secure pages', 'Most of the web is secure, so ads come back if this is off.'), option('otherPrograms', 'Block ad servers in other programs', "Secure traffic of other programs is never opened. Turn this off if a program can't connect.")),
       group(2, 'Never open these sites', h('p', { className: 'soft small', style: { padding: '13px 0 10px' } }, 'Banks and sign-in pages. Their traffic goes straight through, unread.'), sites('excludedHosts', 'mybank.com')),
       group(3, 'Extensions', row('Userscripts', 'Small scripts that change how a site works. Only add scripts you trust.', h('button', { className: 'pill', onclick: addScript }, 'Add a script')),
         scripts.map((s, i) => row(s.name, null, h('div', { style: { display: 'flex', gap: '12px', 'align-items': 'center' } }, h('button', { className: 'pill', onclick: () => change({ userscripts: scripts.filter((_, j) => j !== i) }) }, 'Remove'), toggle(s.enabled, (v) => change({ userscripts: scripts.map((x, j) => (j === i ? { ...x, enabled: v } : x)) })))))),
       group(4, 'Your data', row('Settings file', 'Move your settings to another computer.', h('div', { style: { display: 'flex', gap: '8px' } }, h('button', { className: 'pill', onclick: () => call('importSettings').then((x) => x && toast('Your settings are loaded.')).catch(() => {}) }, 'Import'), h('button', { className: 'pill', onclick: () => call('exportSettings').then((x) => x && toast('Your settings are saved.')) }, 'Export'))),
         row('Statistics', 'Only counts are kept. The addresses you visit are never saved.', h('button', { className: 'pill', onclick: () => call('resetStats') }, 'Reset'))),
-      group(5, 'Undo everything', row('Put Windows back as it was', 'Removes the certificate and the proxy setting. Protection stays off until you set it up again.', h('button', { className: 'pill', disabled: !S.config.setupDone, onclick: async () => { if (await ask({ title: 'Put Windows back as it was?', text: 'Windows will ask if you want to delete the AdSwatter certificate. Choose Yes. AdSwatter then restarts.', ok: 'Undo everything' })) call('undo').catch(() => {}); } }, 'Undo'))),
+      group(5, 'Undo everything', row(`Put ${MAC ? 'this Mac' : 'Windows'} back as it was`, 'Removes the certificate and the proxy setting. Protection stays off until you set it up again.', h('button', { className: 'pill', disabled: !S.config.setupDone, onclick: async () => { if (await ask({ title: `Put ${MAC ? 'this Mac' : 'Windows'} back as it was?`, text: MAC ? 'macOS asks for Touch ID or your Mac password to remove the certificate. AdSwatter then restarts.' : 'Windows will ask if you want to delete the AdSwatter certificate. Choose Yes. AdSwatter then restarts.', ok: 'Undo everything' })) call('undo').catch(() => {}); } }, 'Undo')),
+        MAC && row('Remove AdSwatter', 'Undoes everything above, then moves the app and its settings to the Trash.', h('button', { className: 'pill', onclick: async () => { if (await ask({ title: 'Remove AdSwatter from this Mac?', text: 'macOS asks for Touch ID or your Mac password to remove the certificate. Your settings go to the Trash too.', ok: 'Remove AdSwatter' })) call('undo', { andDelete: true }).catch(() => {}); } }, 'Remove'))),
     )];
   },
 
@@ -219,10 +223,10 @@ const VIEWS = {
     return [moduleHead('help', 'Help', 'Quick answers, and what AdSwatter does on this computer.'), h('div', { className: 'scroll' },
       group(0, 'A site does not work', h('p', { className: 'soft small lead' }, 'Type its address. AdSwatter then leaves that site alone, and you can undo it in Ad blocker, Allowed sites.'), h('div', { className: 'addrow' }, input, h('button', { className: 'pill main', onclick: leave }, 'Leave this site alone'))),
       group(1, 'Common questions',
-        answer('I still see an ad', 'Press Alt + Shift + X on the page, then click the ad. It stays hidden from then on.'),
+        answer('I still see an ad', `Press ${KEYS} on the page, then click the ad. It stays hidden from then on.`),
         answer("A program can't connect", 'In Settings, turn off "Block ad servers in other programs".'),
         answer('Another ad blocker is running', 'Use one at a time. Two of them slow pages down and can break sites.'),
-        answer('How do I remove AdSwatter?', 'Uninstall it in Windows Settings, Apps. This also removes its certificate and proxy setting.')),
+        answer('How do I remove AdSwatter?', MAC ? 'In Settings, press Remove at the bottom of the page. Dragging the app to the Trash leaves its certificate behind.' : 'Uninstall it in Windows Settings, Apps. This also removes its certificate and proxy setting.')),
       group(2, 'Your privacy',
         answer('Everything stays on this computer', 'Pages are filtered here. AdSwatter has no account and sends nothing about you to anyone.'),
         answer('What it saves', 'Only counts and the names of blocked ad companies. The pages you visit are never saved.'),
@@ -233,15 +237,17 @@ const VIEWS = {
 };
 
 function setup() {
+  const waiting = `Waiting for ${MAC ? 'macOS' : 'Windows'}`;
   const art = h('div', { id: 'shield', className: 'off' }, shieldArt());
   const start = h('button', { className: 'pill main start' }, 'Turn on protection'); const note = h('p', { className: 'soft', role: 'status' });
-  start.onclick = async () => { start.disabled = true; start.textContent = 'Waiting for Windows'; art.classList.remove('off'); try { await call('setup'); } catch { start.disabled = false; start.textContent = 'Turn on protection'; art.classList.add('off'); } };
-  live.stats = () => { if (start.textContent !== 'Waiting for Windows') { start.disabled = !S.status.ready; start.textContent = S.status.ready ? 'Turn on protection' : 'Getting ready'; } note.textContent = S.status.error || (S.status.other ? `${S.status.other} is running too. Turn off its protection first, so that pages aren't filtered twice.` : ''); };
+  start.onclick = async () => { start.disabled = true; start.textContent = waiting; art.classList.remove('off'); try { await call('setup'); } catch { start.disabled = false; start.textContent = 'Turn on protection'; art.classList.add('off'); } };
+  live.stats = () => { if (start.textContent !== waiting) { start.disabled = !S.status.ready; start.textContent = S.status.ready ? 'Turn on protection' : 'Getting ready'; } note.textContent = S.status.error || (S.status.other ? `${S.status.other} is running too. Turn off its protection first, so that pages aren't filtered twice.` : ''); };
   const step = (n, title, text) => h('li', {}, h('i', {}, n), h('div', {}, h('b', {}, title), h('p', { className: 'soft small' }, text)));
   return h('div', { className: 'setup' }, art, h('div', {}, h('h1', {}, 'Welcome to AdSwatter'), h('p', { className: 'soft' }, 'It blocks ads and trackers in every browser on this computer.'),
     h('ol', {}, step('1', 'Press the button below', 'AdSwatter makes a certificate on this computer, so that it can remove ads from secure pages. It never leaves this computer.'),
-      step('2', 'Choose Yes when Windows asks', 'Windows shows a security warning about the AdSwatter certificate. This is expected.'),
-      step('3', 'Browse as usual', 'AdSwatter also changes the Windows proxy setting, so that your browsers go through it. You can undo both in Settings at any time.')), start, note));
+      MAC ? step('2', 'Use Touch ID or your Mac password', 'macOS asks because AdSwatter changes the certificate trust settings. This is expected.')
+        : step('2', 'Choose Yes when Windows asks', 'Windows shows a security warning about the AdSwatter certificate. This is expected.'),
+      step('3', 'Browse as usual', `AdSwatter also changes the ${MAC ? 'Mac' : 'Windows'} proxy setting, so that your browsers go through it. You can undo both in Settings at any time.`)), start, note));
 }
 async function addList() {
   const v = await ask({ title: 'Add a filter list', text: 'Paste the address of a list. Only add lists you trust.', fields: [{ placeholder: 'Name' }, { placeholder: 'https://' }], ok: 'Add' });

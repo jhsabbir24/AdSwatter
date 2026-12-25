@@ -111,3 +111,9 @@ dialog::backdrop { background: rgba(60,48,34,.35); }
 dialog h2 { font-size: 18px; } dialog p { margin: 8px 0 16px; } dialog input, dialog textarea { width: 100%; margin-bottom: 14px; } dialog h2 + input { margin-top: 14px; } dialog .end { display: flex; justify-content: end; gap: 10px; }
 @media (max-height: 680px) { #shield { width: 130px; height: 141px; } .hero { gap: 10px; } .part .open { padding: 7px 4px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+
+/* The Mac draws its own round window buttons at the top left. */
+.mac body, .mac h1, .mac .status, .mac .setup i { font-family: system-ui, sans-serif; }
+.mac textarea { font-family: ui-monospace, Menlo, monospace; }
+.mac #bar button { display: none; } .mac #barname { padding: 0; text-align: center; visibility: hidden; }
+.mac #rail { padding-top: 54px; }

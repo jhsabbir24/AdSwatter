@@ -17,5 +17,13 @@ ${swatter('#3b6957', small)}</svg>`;
     await p.setContent(`<style>*{margin:0}svg{display:block;width:${size}px;height:${size}px}</style>${icon(on, plain)}`);
     await p.screenshot({ path: path.join(__dirname, '../build', name + '.png'), omitBackground: true });
   }
+  // Mac: a rounded tile for the Dock, and plain black shapes that macOS colours for the menu bar.
+  const tile = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#fdfaf5"/><stop offset="1" stop-color="#e6dccd"/></linearGradient></defs><rect x="100" y="100" width="824" height="824" rx="186" fill="url(#g)"/>${icon(true, false).replace('<svg ', '<svg x="222" y="222" width="580" height="580" ')}</svg>`;
+  const bar = (on) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="1.500 1 21 22"><mask id="m"><rect width="24" height="24" fill="#fff"/><g transform="translate(0 -1.2) rotate(-36 12 12)" fill="#000" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${SWATTER}"/></g></mask>${on ? `<path d="${SHIELD}" mask="url(#m)"/>` : `<path d="${SHIELD}" fill="none" stroke="#000" stroke-width="1.700" stroke-linejoin="round"/><path d="M8.500 15.500l7-7" stroke="#000" stroke-width="1.700" stroke-linecap="round"/>`}</svg>`;
+  for (const [name, size, svg] of [['icon-mac', 1024, tile], ...[true, false].flatMap((on) => [['', 18], ['@2x', 36]].map(([x, n]) => [`menubar-${on ? 'on' : 'off'}Template${x}`, n, bar(on)]))]) {
+    const p = await b.newPage({ viewport: { width: size, height: size } });
+    await p.setContent(`<style>*{margin:0}body>svg{display:block;width:${size}px;height:${size}px}</style>${svg}`);
+    await p.screenshot({ path: path.join(__dirname, '../build', name + '.png'), omitBackground: true });
+  }
   await b.close();
 })();

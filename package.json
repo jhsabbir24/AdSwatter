@@ -6,7 +6,7 @@
   "scripts": {
     "bundle": "node scripts/bundle.js",
     "start": "npm run bundle && electron .",
-    "test": "npm run bundle && node --test --test-force-exit test/filter.test.js test/app.test.js",
+    "test": "npm run bundle && node --test --test-force-exit test/filter.test.js test/app.test.js test/mac/plan.test.js",
     "dist": "npm run bundle && node scripts/licences.js && node scripts/dist.js"
   },
   "author": "AdSwatter",
@@ -37,6 +37,7 @@
       "src/**",
       "build/icon.png",
       "build/tray-*.png",
+      "build/menubar-*.png",
       "THIRD-PARTY.txt",
       "!**/*.map",
       "!**/*.d.ts",
@@ -53,7 +54,11 @@
       "target": [
         "nsis"
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "files": [
+        "!src/mac/**",
+        "!build/menubar-*.png"
+      ]
     },
     "nsis": {
       "oneClick": true,
@@ -61,6 +66,26 @@
       "include": "build/installer.nsh",
       "artifactName": "AdSwatter-Setup-${version}.exe",
       "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "icon": "build/icon-mac.png",
+      "category": "public.app-category.utilities",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "files": [
+        "!src/win/**",
+        "!build/tray-*.png",
+        "!node_modules/koffi/**",
+        "!node_modules/@koromix/**"
+      ]
+    },
+    "dmg": {
+      "artifactName": "AdSwatter-${version}-mac.${ext}",
+      "title": "AdSwatter"
     },
     "publish": null,
     "copyright": "Copyright © 2026 AdSwatter"
