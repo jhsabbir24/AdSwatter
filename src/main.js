@@ -366,6 +366,7 @@ app.on('before-quit', (e) => {
 app.whenReady().then(async () => {
   if (MAC && !CLEANUP && moveToApplications()) return;
   if (MAC && startsHidden()) app.dock.hide();
+  if (MAC) app.setAboutPanelOptions({ applicationName: 'AdSwatter', applicationVersion: app.getVersion(), version: '', credits: 'Developed by Sabbir', copyright: 'Copyright © 2026 Sabbir' });
   if (process.platform === 'linux') safeStorage.setUsePlainTextEncryption(true); // development only
   settings = new Store(file('settings.json'), { ...defaults, setupDone: false });
   state = new Store(file('state.json'), { previousPac: null, services: {}, password: null });
