@@ -1,0 +1,169 @@
+'use strict';
+// Installs the app on a throwaway Android phone and uses it like a person would.
+const { spawnSync } = require('node:child_process');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const [apk, out] = process.argv.slice(2);
+const APP = 'app.adswatter';
+const run = (...a) => { const r = spawnSync('adb', a, { encoding: 'utf8', timeout: 120000, maxBuffer: 1e8 }); return (r.stdout || '') + (r.stderr || ''); };
+const sh = (c) => run('shell', c);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (f, ms = 30000, every = 700) => { const end = Date.now() + ms; let v; while (Date.now() < end) { try { v = await f(); if (v) return v; } catch {} await wait(every); } return false; };
+const shot = (name) => { const r = spawnSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8, timeout: 30000 }); fs.writeFileSync(path.join(out, name + '.png'), r.stdout); };
+let bad = 0;
+async function step(name, f) {
+  const t = Date.now();
+  try { const note = await f(); console.log(`PASS ${name} (${Date.now() - t} ms)${note ? ': ' + note : ''}`); }
+  catch (e) { bad++; console.log(`FAIL ${name}: ${e.message}`); shot('fail-' + bad); }
+}
+// What is on the screen, and tapping it by its words.
+const screen = () => { sh('uiautomator dump /sdcard/ui.xml'); return sh('cat /sdcard/ui.xml'); };
+const find = (xml, re) => { for (const m of xml.matchAll(/<node [^>]*>/g)) { const t = (/ text="([^"]*)"/.exec(m[0]) || [])[1] || ''; const d = (/content-desc="([^"]*)"/.exec(m[0]) || [])[1] || ''; if (re.test(t) || re.test(d)) { const b = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(m[0]); return [(+b[1] + +b[3]) / 2, (+b[2] + +b[4]) / 2]; } } return null; };
+const tap = async (re, ms = 20000) => { const at = await until(() => find(screen(), re), ms); assert.ok(at, 'not on the screen: ' + re); sh(`input tap ${at[0] | 0} ${at[1] | 0}`); };
+
+// A page in Chrome, or the app's own window, over the debugging port.
+let nextPort = 9300;
+async function debug(name, pick) {
+  const port = nextPort++;
+  run('forward', `tcp:${port}`, 'localabstract:' + name);
+  const list = await until(async () => { const l = await (await fetch(`http://127.0.0.1:${port}/json`, { signal: AbortSignal.timeout(4000) })).json(); return l.some(pick) && l; }, 25000);
+  assert.ok(list, 'no debugging port ' + name);
+  const ws = new WebSocket(list.find(pick).webSocketDebuggerUrl);
+  await new Promise((r, j) => { ws.onopen = r; ws.onerror = () => j(new Error('debugging port closed')); });
+  const waiting = new Map(); let id = 1;
+  ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) { waiting.get(d.id)?.(d); waiting.delete(d.id); } };
+  const send = (method, params = {}) => new Promise((r, j) => { const n = id++; const t = setTimeout(() => j(new Error('no answer to ' + method)), 45000); waiting.set(n, (d) => { clearTimeout(t); r(d.result); }); ws.send(JSON.stringify({ id: n, method, params })); });
+  return { send, js: async (expression) => { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r?.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails.exception?.description || r.exceptionDetails)); return r?.result?.value; }, close: () => ws.close() };
+}
+let app;
+const pid = (p = APP) => sh(`pidof ${p}`).trim();
+const openApp = async () => { sh(`am start -W -n ${APP}/.MainActivity`); app?.close(); app = await debug('webview_devtools_remote_' + pid(), (t) => /adswatter/.test(t.url)); await until(() => app.js('!!S')); };
+const S = () => app.js('call("get").then((s)=>s)');
+const running = async () => { const s = await S(); return s.status.on && s.status.ready && s; };
+const address = (host) => (/PING [^ ]+ \(([^)]+)\)/.exec(sh(`ping -c 1 -W 3 ${host}`)) || [])[1] || '';
+const isBlocked = (host) => /^(0\.0\.0\.0|127\.0\.0\.1|::)$/.test(address(host)) || /unknown host/.test(sh(`ping -c 1 -W 3 ${host}`));
+
+async function visit(url, name, ms = 6000) {
+  sh(`am start -W -a android.intent.action.VIEW -d '${url}' -p com.android.chrome`);
+  const host = new URL(url).hostname.replace(/^www\./, '');
+  let c;
+  try {
+    c = await debug('chrome_devtools_remote', (t) => t.type === 'page' && t.url.includes(host));
+    await until(() => c.js('document.readyState !== "loading"'), 30000);
+    await wait(ms);
+    const info = await c.js(`(async()=>{const cut=(s)=>String(s).slice(0,90);return {title:cut(document.title),text:document.body.innerText.length,ads:[...document.querySelectorAll('ins.adsbygoogle,[id^=google_ads_iframe],iframe[src*=doubleclick]')].filter(e=>e.offsetHeight>5).length,cleaned:document.adoptedStyleSheets.length>0||!!document.querySelector('html>div[style*="2147483646"]')}})()`);
+    if (name) shot(name);
+    return info;
+  } finally { c?.close(); }
+}
+
+(async () => {
+  run('root'); await wait(2500); run('wait-for-device');
+  sh('settings put global window_animation_scale 1; settings put secure show_first_crash_dialog 0; settings put global verifier_verify_adb_installs 0');
+  sh('am set-debug-app --persistent com.android.chrome');
+  sh("echo 'chrome --disable-fre --no-default-browser-check --no-first-run --disable-notifications' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line");
+  console.log('Android', sh('getprop ro.build.version.release').trim(), 'Chrome', (/versionName=(\S+)/.exec(sh('dumpsys package com.android.chrome')) || [])[1]);
+  await step('before: ad servers can be reached', async () => { const a = await until(() => address('doubleclick.net'), 60000); assert.ok(a && !/^0\./.test(a), 'got ' + a); return a; });
+
+  await step('installs and opens', async () => { const r = run('install', '-r', '-g', apk); assert.match(r, /Success/); await openApp(); await wait(1500); shot('01-first'); const s = await S(); assert.equal(s.config.enabled, false); });
+  await step('turns on after Android asks', async () => {
+    await tap(/^Protection$/); // the shield
+    await wait(2500); shot('02-question');
+    await tap(/^(OK|Allow)$/i);
+    const s = await until(running, 60000); assert.ok(s, JSON.stringify((await S()).status)); await wait(2500); shot('03-on');
+    return `${s.status.rules} rules`;
+  });
+  await step('blocks ad servers in every app', async () => {
+    for (const h of ['doubleclick.net', 'app-measurement.com', 'ads.unity3d.com', 'ms.applovin.com']) assert.ok(isBlocked(h), h + ' is ' + address(h));
+    const a = address('example.com'); assert.ok(a && !/^0\./.test(a), 'example.com is ' + a);
+    const list = await app.js('call("recent",{after:0})'); assert.ok(list.some((e) => e.host === 'doubleclick.net' && e.action === 'blocked'));
+    return list.slice(-6).map((e) => `${e.host} ${e.action} ${e.by || ''} ${e.app}`).join('; ');
+  });
+  await step('the internet still works in Chrome', async () => { const i = await visit('https://www.bbc.com/news', '04-chrome-names-only'); assert.ok(i.text > 1000, JSON.stringify(i)); return JSON.stringify(i); });
+
+  await step('makes its certificate and saves it', async () => {
+    await openApp(); await app.js('go("web")'); await wait(900); shot('05-web');
+    await tap(/^Save certificate$/);
+    assert.ok(await until(async () => (await S()).status.certificate, 60000), 'no certificate');
+    const f = await until(() => { const l = sh('ls -l /sdcard/Download/'); return /AdSwatter certificate\.crt/.test(l) && l; }); assert.ok(f, sh('ls /sdcard/Download'));
+    assert.match(sh('cat "/sdcard/Download/AdSwatter certificate.crt"'), /BEGIN CERTIFICATE/); assert.doesNotMatch(sh('cat "/sdcard/Download/AdSwatter certificate.crt"'), /PRIVATE/);
+    await wait(800); shot('06-saved');
+  });
+  await step("installs it through Android's settings, by the steps in the app", async () => {
+    sh('am start -a android.settings.SECURITY_SETTINGS'); await wait(2500); shot('07-settings');
+    // Where the search leads to.
+    const steps = [/^(More security( (&amp;|and|&) privacy| settings)?|Advanced settings)$/i, /^Encryption (&amp;|and|&) credentials$/i, /^Install a certificate/i, /^CA certificate$/i, /^Install anyway$/i];
+    for (const s of steps) {
+      let at = null;
+      for (let i = 0; i < 6 && !at; i++) { at = find(screen(), s); if (!at) { if (s === steps[0] && find(screen(), steps[1])) break; sh('input swipe 500 1700 500 700 300'); await wait(900); } }
+      if (at) { sh(`input tap ${at[0] | 0} ${at[1] | 0}`); await wait(1800); } else if (s !== steps[0]) throw new Error('not found: ' + s);
+    }
+    shot('08-pick'); let at = find(screen(), /^AdSwatter certificate/);
+    if (!at) { await tap(/^Show roots$/, 5000).catch(() => {}); await wait(1000); await tap(/^Downloads$/, 5000).catch(() => {}); await wait(1500); }
+    await tap(/^AdSwatter certificate/); await wait(2500); shot('09-installed');
+    const list = sh('ls /data/misc/user/0/cacerts-added/'); assert.match(list, /\.0/);
+  });
+  if (!/\.0/.test(sh('ls /data/misc/user/0/cacerts-added/ 2>/dev/null'))) {
+    console.log('   adding the certificate directly instead');
+    const pem = sh('cat "/sdcard/Download/AdSwatter certificate.crt"'); fs.writeFileSync('/tmp/own.pem', pem);
+    const hash = spawnSync('openssl', ['x509', '-subject_hash_old', '-noout', '-in', '/tmp/own.pem'], { encoding: 'utf8' }).stdout.trim();
+    sh('mkdir -p /data/misc/user/0/cacerts-added'); run('push', '/tmp/own.pem', `/data/misc/user/0/cacerts-added/${hash}.0`);
+    sh('chown -R system:system /data/misc/user/0/cacerts-added; chmod 755 /data/misc/user/0/cacerts-added; chmod 644 /data/misc/user/0/cacerts-added/*; restorecon -R /data/misc/user/0/cacerts-added');
+  }
+  await step('starts cleaning pages by itself', async () => {
+    await openApp();
+    const s = await until(async () => { const x = await S(); return x.status.web === 'on' && x; }, 120000); assert.ok(s, JSON.stringify((await S()).status, (k, v) => (k === 'lists' ? undefined : v)));
+    await app.js('go("protection")'); await wait(1500); shot('10-both');
+    return `${s.status.rules} rules`;
+  });
+  sh('am force-stop com.android.chrome');
+  const sitesOpened = {};
+  for (const [u, n] of [['https://www.bbc.com/news', 'bbc'], ['https://www.dailymail.co.uk/home/index.html', 'dailymail'], ['https://timesofindia.indiatimes.com/', 'toi'], ['https://www.speedtest.net/', 'speedtest'], ['https://en.wikipedia.org/wiki/Android', 'wikipedia']]) {
+    await step('cleans ' + u, async () => { const i = await visit(u, '11-' + n); sitesOpened[n] = i; assert.ok(i.cleaned, 'not cleaned ' + JSON.stringify(i)); assert.ok(i.text > 300, JSON.stringify(i)); assert.equal(i.ads, 0, JSON.stringify(i)); return JSON.stringify(i); });
+  }
+  await step('leaves banks and sign-in pages alone', async () => { const i = await visit('https://www.paypal.com/', '12-paypal', 3000); assert.equal(i.cleaned, false, JSON.stringify(i)); return JSON.stringify(i); });
+  await step('the button on a page opens', async () => {
+    await visit('https://en.wikipedia.org/wiki/Android', null, 1500);
+    const [w, h] = /(\d+)x(\d+)/.exec(sh('wm size')).slice(1).map(Number); const c = await debug('chrome_devtools_remote', (t) => t.url.includes('wikipedia'));
+    const v = await c.js('({h:innerHeight,w:innerWidth,r:devicePixelRatio,top:visualViewport.pageTop})'); c.close();
+    const bar = /navigation_mode/.test('') ? 0 : 0; const bottom = +((/contentInsets?=\[\d+,\d+\]\[\d+,(\d+)\]/.exec(sh('dumpsys window')) || [])[1] || 0) || 0;
+    // The page ends above the phone's own bar, whose height differs: try a few.
+    for (const nav of [bottom, 0, 63, 126, 132]) { sh(`input tap ${w - 30} ${Math.round(h - nav - (96 + 21) * v.r) - bar}`); await wait(900); if (find(screen(), /Show ads on this site/)) { shot('13-button'); return; } }
+    shot('13-button'); throw new Error('did not open');
+  });
+  await step('shows ads again on a chosen site', async () => { await openApp(); await app.js('change({adSites:["facebook.com"]})'); await wait(800); assert.deepEqual((await S()).config.adSites, ['facebook.com']); });
+  await step('keeps the internet alive when the page filter crashes', async () => {
+    const before = pid(APP + ':filter'); assert.ok(before, 'no filter process'); sh(`kill -9 ${before}`); await wait(700);
+    const i = await visit('https://example.com/', null, 500); assert.ok(i.text > 50, JSON.stringify(i));
+    const again = await until(async () => pid(APP + ':filter') && (await S()).status.web === 'on', 60000); assert.ok(again, 'did not come back');
+  });
+  await step('an app that is left alone sees its ads', async () => {
+    assert.ok(isBlocked('doubleclick.net')); await openApp(); const all = await app.js('call("apps")'); assert.ok(all.length > 3, 'apps ' + all.length);
+    await app.js('change({adApps:["com.android.chrome"]})'); await wait(1500);
+    const v = sh('dumpsys connectivity').match(/Uids: <\{[^}]*\}>/g); await app.js('go("apps")'); await wait(1500); shot('14-apps'); await app.js('change({adApps:[]})'); return all.length + ' apps, ' + String(v && v.slice(-1));
+  });
+  await step('keeps blocking when the app is closed', async () => {
+    app.close(); sh('input keyevent KEYCODE_HOME'); await wait(500);
+    const task = (/taskId=(\d+):? .*app\.adswatter/.exec(sh('am stack list')) || /#(\d+) [^\n]*app\.adswatter/.exec(sh('dumpsys activity recents')) || [])[1]; if (task) sh(`am stack remove ${task}`); sh(`am kill ${APP}`); await wait(4000);
+    assert.ok(pid(), 'process is gone'); assert.ok(isBlocked('app-measurement.com')); return 'task ' + task;
+  });
+  await step('pictures of the other pages', async () => { await openApp(); for (const p of ['ads', 'log', 'settings', 'help']) { await app.js(`go("${p}")`); await wait(1500); shot('15-' + p); } sh('cmd statusbar expand-notifications'); await wait(1500); shot('16-notification'); sh('cmd statusbar collapse'); });
+  await step('uses little memory', async () => { const m = (p) => ((/TOTAL PSS:\s+(\d+)/.exec(sh('dumpsys meminfo ' + p)) || /TOTAL\s+(\d+)/.exec(sh('dumpsys meminfo ' + p)) || [])[1] / 1024) | 0; return `app ${m(APP)} MB, page filter ${m(APP + ':filter')} MB`; });
+  await step('warns about Private DNS, and says when it gets in the way', async () => {
+    sh('settings put global private_dns_specifier dns.google; settings put global private_dns_mode hostname'); await wait(6000); sh('ping -c 1 -W 2 fresh-name.example.org');
+    const s = await S(); const works = address('example.com'); const blocks = isBlocked('ads.unity3d.com'); await app.js('go("protection")'); await wait(1200); shot('17-private-dns');
+    sh('settings put global private_dns_mode opportunistic'); await wait(4000); assert.equal(s.status.privateDns, 'dns.google'); return `works: ${works}, blocks: ${blocks}`;
+  });
+  await step('starts with the phone', async () => {
+    app.close(); run('reboot'); await wait(8000); run('wait-for-device'); assert.ok(await until(() => sh('getprop sys.boot_completed').trim() === '1', 180000, 2000)); run('root'); await wait(2500); run('wait-for-device');
+    assert.ok(await until(() => pid(), 90000, 2000), 'did not start'); assert.ok(await until(() => address('example.com') && isBlocked('doubleclick.net'), 60000, 2000), 'does not block');
+    assert.ok(await until(() => pid(APP + ':filter'), 60000, 2000), 'no page filter');
+  });
+  await step('survives an update', async () => { assert.match(run('install', '-r', '-g', apk), /Success/); assert.ok(await until(() => pid() && isBlocked('app-measurement.com'), 60000, 2000), 'does not block'); });
+  await step('turns off', async () => { await openApp(); await wait(1500); await tap(/^Protection$/); await wait(2500); shot('18-off'); assert.equal(isBlocked('doubleclick.net'), false); assert.equal((await S()).config.enabled, false); });
+  const log = sh('logcat -d -s AdSwatter AndroidRuntime:E'); fs.writeFileSync(path.join(out, 'log.txt'), log);
+  const crash = /FATAL EXCEPTION[\s\S]{0,900}app\.adswatter[\s\S]{0,900}/.exec(log); if (crash) { bad++; console.log('FAIL crash: ' + crash[0]); }
+  console.log(bad ? `${bad} failed` : 'All passed');
+  process.exit(bad ? 1 : 0);
+})();

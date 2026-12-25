@@ -1,0 +1,62 @@
+'use strict';
+// Runs the same filter as on Windows and Mac inside the Android app. The app starts this file with
+// Node.js in a process of its own and talks to it over a socket that only the app can open.
+const fs = require('node:fs');
+const net = require('node:net');
+const { EventEmitter } = require('node:events');
+
+// Newer versions of Node.js have these by themselves.
+globalThis.crypto ??= require('node:crypto').webcrypto;
+globalThis.File ??= require('node:buffer').File;
+
+// ---- the same messages that process.js gets from Electron on a computer ----
+const parent = new EventEmitter();
+let app = null;
+const early = [];
+parent.postMessage = (m) => { const line = JSON.stringify(m) + '\n'; if (app) app.write(line); else if (early.length < 200) early.push(line); };
+process.parentPort = parent;
+
+// ---- what is different on a phone ----
+const step = require('../../src/core/step');
+const original = step.createStep;
+step.createStep = (core) => class PhoneStep extends original(core) {
+  static fromDefinition(defn) { return Object.assign(new PhoneStep(), defn); }
+  cleanRequest(req, about) {
+    super.cleanRequest(req, about);
+    // This version of Node.js can't unpack zstd, and a page has to be unpacked to be cleaned.
+    if (about.isDoc) for (const h of req.rawHeaders) if (h[0].toLowerCase() === 'accept-encoding') h[1] = 'gzip, deflate, br';
+  }
+};
+const { Core } = require('../../src/core/proxy');
+// Apps show web pages in a part of Chrome that calls itself "wv" and doesn't accept this phone's own
+// certificate. Firefox doesn't either. Their secure traffic is never opened.
+const refuses = (ua) => /; wv\)/.test(ua || '') || /\bFirefox\//.test(ua || '');
+const opens = Core.prototype.opens;
+Core.prototype.opens = function (host, port, ua, allowed) { return !refuses(ua) && opens.call(this, host, port, ua, allowed); };
+
+require('../../src/core/process');
+// The app asks for this once. It keeps the key itself, locked by the phone.
+async function certificate(id) {
+  try { parent.postMessage({ id, result: await require('../../src/core/proxy').createCA() }); } catch (e) { parent.postMessage({ id, error: e.message }); }
+}
+
+const path = process.argv[2];
+try { fs.unlinkSync(path); } catch {}
+const server = net.createServer((socket) => {
+  app = socket;
+  for (const line of early.splice(0)) socket.write(line);
+  let text = '';
+  socket.setEncoding('utf8');
+  socket.on('data', (d) => {
+    text += d;
+    for (let i; (i = text.indexOf('\n')) >= 0; text = text.slice(i + 1)) {
+      const data = JSON.parse(text.slice(0, i));
+      if (data.action === 'certificate') certificate(data.id); else parent.emit('message', { data });
+    }
+  });
+  // The app is gone, so there is nobody left to filter for.
+  const end = () => process.exit(0);
+  socket.on('error', end);
+  socket.on('close', end);
+});
+server.listen(path);

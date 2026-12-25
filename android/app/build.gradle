@@ -1,0 +1,27 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'app.adswatter'
+    compileSdk 36
+    ndkVersion '27.3.13750724'
+
+    defaultConfig {
+        applicationId 'app.adswatter'
+        minSdk 31 // Android 12
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+        // Phones have the first two. The test phone in GitHub's cloud needs x86_64: -PtestPhone
+        ndk { abiFilters(*(project.hasProperty('testPhone') ? ['x86_64'] : ['arm64-v8a', 'armeabi-v7a'])) }
+        externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_shared', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON' } }
+    }
+    externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt' } }
+    sourceSets { main { jniLibs.srcDirs = ['libnode/bin'] } }
+    packaging { jniLibs { useLegacyPackaging true } } // compressed, so the download is less than half as big
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildTypes {
+        // Signed with the throwaway test key here. scripts/sign.sh puts the real signature on.
+        release { minifyEnabled false; signingConfig signingConfigs.debug }
+    }
+    lint { abortOnError true; checkReleaseBuilds true; disable 'ExpiredTargetSdkVersion', 'OldTargetApi', 'GradleDependency' }
+}

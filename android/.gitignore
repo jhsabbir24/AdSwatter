@@ -1,0 +1,8 @@
+.gradle/
+build/
+app/.cxx/
+app/libnode/
+app/src/main/assets/filter/
+app/src/main/assets/licences.txt
+*.apk
+*.jks
