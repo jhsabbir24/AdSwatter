@@ -1,0 +1,69 @@
+size 792 kind 256 fport 264 lport 268 fdinfo 8 type 4 TCP 2 SOCKINFO 2 FLAV 3 LIST 1 family 184
+== a
+<plist version="1.0">
+<dict>
+	<key>class</key>
+	<string>rule</string>
+	<key>created</key>
+	<real>818913728.44361603</real>
+	<key>k-of-n</key>
+	<integer>1</integer>
+	<key>modified</key>
+	<real>818913728.44361603</real>
+	<key>rule</key>
+	<array>
+		<string>entitled-session-owner</string>
+		<string>authenticate-session-owner</string>
+	</array>
+	<key>version</key>
+	<integer>0</integer>
+</dict>
+</plist>
+YES (0)
+== b
+YES (0)
+	<key>class</key>
+	<string>rule</string>
+	<key>created</key>
+	<real>818913728.44361603</real>
+	<key>modified</key>
+--
+	<key>rule</key>
+	<array>
+		<string>allow</string>
+	</array>
+	<key>version</key>
+10:30:15 $ security add-trusted-cert -r trustRoot -p ssl -k /Users/runner/Library/Keychains/login.keychain-db /tmp/c.pem
+probe.sh: line 1:  4754 Alarm clock: 14         perl -e 'alarm 8; exec @ARGV' "$@"
+[exit 142]
+2026-12-25 10:30:14.834 Df authd[189:3ff5] [com.apple.Authorization:authd] Succeeded authorizing right 'config.modify.com.apple.trust-settings.user' by client '/usr/bin/security' [4750] for authorization created by '/usr/bin/security' [4750] (3,0) (engine 115)
+2026-12-25 10:30:14.899 Df authd[189:4536] [com.apple.Authorization:authd] session owner 501 is session owner (does satisfy rule) (engine 118)
+2026-12-25 10:30:14.899 Df authd[189:4536] [com.apple.Authorization:authd] credential 501 expired '326.031266 > 0' (does NOT satisfy rule) (engine 118)
+2026-12-25 10:30:14.899 Df authd[189:4536] [com.apple.Authorization:authd] Succeeded authorizing right 'com.apple.trust-settings.user' by client '/usr/bin/security' [4754] for authorization created by '/usr/bin/security' [4754] (13,0) (engine 118)
+2026-12-25 10:30:14.906 Df authd[189:4536] [com.apple.Authorization:authd] session owner 501 is session owner (does satisfy rule) (engine 119)
+2026-12-25 10:30:14.906 Df authd[189:4536] [com.apple.Authorization:authd] credential 501 expired '326.038094 > 0' (does NOT satisfy rule) (engine 119)
+2026-12-25 10:30:14.906 Df authd[189:4536] [com.apple.Authorization:authd] session owner 501 is session owner (does satisfy rule) (engine 119)
+== c
+YES (0)
+YES (0)
+10:30:23 $ security add-trusted-cert -r trustRoot -p ssl -k /Users/runner/Library/Keychains/login.keychain-db /tmp/c.pem
+probe.sh: line 1:  4983 Alarm clock: 14         perl -e 'alarm 8; exec @ARGV' "$@"
+[exit 142]
+== e admin domain
+NO (-60005)
+10:30:32 $ sudo security add-trusted-cert -d -r trustRoot -p ssl -k /Library/Keychains/System.keychain /tmp/c.pem
+[exit 0]
+10:30:32 $ security verify-cert -c /tmp/c.pem -L -l -p ssl
+...certificate verification successful.
+---
+No extended validation result found
+Certificate Transparency (CT) status: [31mnot verified[0m
+Unable to find at least 2 signed certificate timestamps (SCTs) from approved logs
+[exit 0]
+10:30:32 $ security dump-trust-settings -d
+Number of trusted certs = 1
+Cert 0: Probe CA
+   Number of trust settings : 1
+   Trust Setting 0:
+      Policy OID            : SSL
+[exit 0]
