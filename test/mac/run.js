@@ -11,6 +11,7 @@ const dmg = path.resolve(process.argv[2]);
 const bundle = '/Applications/AdSwatter.app';
 const exe = bundle + '/Contents/MacOS/AdSwatter';
 const data = path.join(process.env.HOME, 'Library/Application Support/adswatter');
+const pem = path.join(data, 'certificate.pem');
 const OLD = 'http://old.example/old.pac';
 fs.mkdirSync('results', { recursive: true });
 const cmd = (file, ...a) => { const r = spawnSync(file, a, { encoding: 'utf8', timeout: 90000 }); return { code: r.status, out: (r.stdout || '') + (r.stderr || '') + (r.error || '') }; };
@@ -20,7 +21,9 @@ const proxyOf = (name) => { const t = ok('networksetup', '-getautoproxyurl', nam
 const proxies = () => names.map(proxyOf);
 const oursEverywhere = () => proxies().every((p) => /^http:\/\/127\.0\.0\.1:\d+\/proxy\.pac$/.test(p || ''));
 const oldEverywhere = () => { const p = proxies(); return p[0] === OLD && p.slice(1).every((x) => x === null); };
-const certs = () => /AdSwatter Personal Certificate/.test(cmd('security', 'dump-trust-settings', '-d').out);
+// Looks for the certificate's number in the settings: the readable list leaves out a certificate that is no longer in a keychain.
+let sha = '';
+const certs = () => { try { sha = new (require('node:crypto').X509Certificate)(fs.readFileSync(pem)).fingerprint.replace(/:/g, ''); } catch {} if (!sha) return false; cmd('security', 'trust-settings-export', '-d', '/tmp/trust.plist'); return fs.existsSync('/tmp/trust.plist') && fs.readFileSync('/tmp/trust.plist', 'latin1').includes(sha); };
 const inKeychain = () => cmd('security', 'find-certificate', '-c', 'AdSwatter Personal Certificate').code === 0;
 const running = () => cmd('pgrep', '-f', exe).code === 0;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -43,7 +46,6 @@ const since = async (id) => { const all = (await still('recent', { after: id }))
 
 // Nobody is here to type a password into macOS's question. So once the question is on the screen, the
 // certificate is trusted for the whole Mac with sudo instead, and the question is closed.
-const pem = path.join(data, 'certificate.pem');
 async function answer() {
   assert.ok(await until(() => cmd('pgrep', '-f', 'security add-trusted-cert').code === 0), 'macOS was not asked');
   await wait(2500); shot('question');
@@ -52,7 +54,8 @@ async function answer() {
   if (!await until(() => cmd('pgrep', '-f', 'security add-trusted-cert').code !== 0, 5000)) { console.log('   Escape did not close the question'); cmd('pkill', '-f', 'security add-trusted-cert'); }
 }
 function distrust() {
-  const a = cmd('sudo', 'security', 'remove-trusted-cert', '-d', pem);
+  cmd('sudo', 'security', 'authorizationdb', 'write', 'com.apple.trust-settings.admin', 'allow');
+  const a = cmd('sudo', 'security', 'remove-trusted-cert', '-d', pem); console.log('   trust taken back', a.code, a.out.trim());
   const b = cmd('sudo', 'security', 'delete-certificate', '-c', 'AdSwatter Personal Certificate', '/Library/Keychains/System.keychain');
   assert.equal(certs(), false, `test could not take its own trust back: ${a.code} ${a.out} ${b.code} ${b.out}`);
 }

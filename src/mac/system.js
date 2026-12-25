@@ -73,7 +73,6 @@ function withFile(name, text, use) {
   return r;
 }
 // Does this Mac trust it? Reads the settings of this user, then those of the whole Mac.
-// "security verify-cert" would be simpler, but it goes on saying yes for minutes after the trust is gone.
 function hasCert(pem) {
   return [[], ['-d']].some((domain) => withFile('trust.plist', '', (f) => {
     try { execFileSync(SECURITY, ['trust-settings-export', ...domain, f], { stdio: 'ignore' }); } catch { return false; } // no settings at all
