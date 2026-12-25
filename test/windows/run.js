@@ -91,7 +91,7 @@ async function browse(channel, urls) {
   await step('ads show where the person wants them', async () => {
     const u = 'https://www.thedailystar.net/'; const notes = [];
     const visit = async (channel, patch) => {
-      await still('change', { adSites: [], adBrowsers: [], ...patch }); await wait(1500);
+      await still('change', { patch: { adSites: [], adBrowsers: [], ...patch } }); await wait(1500);
       const b = await chromium.launch({ channel, headless: false });
       try {
         const id = Math.max(0, ...(await still('recent', { after: 0 })).value.map((e) => e.id));
@@ -107,7 +107,7 @@ async function browse(channel, urls) {
     };
     const none = await visit('chrome', {}); const site = await visit('chrome', { adSites: ['thedailystar.net'] });
     const edge = await visit('msedge', { adBrowsers: ['edge'] }); const chrome = await visit('chrome', { adBrowsers: ['edge'] });
-    await still('change', { adSites: [], adBrowsers: [] });
+    await still('change', { patch: { adSites: [], adBrowsers: [] } });
     console.log('   ' + notes.join('\n   '));
     assert.ok(none.ads > 0 && none.adServers === 0, 'blocked at first');
     assert.ok(site.ads === 0 && site.adServers > 0 && site.trackers > 0, 'by site');
