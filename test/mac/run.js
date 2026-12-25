@@ -28,7 +28,9 @@ const until = async (f, ms = 30000) => { const end = Date.now() + ms; while (Dat
 const kill = async () => { cmd('pkill', '-9', '-f', bundle); await wait(1500); };
 const shot = (name) => cmd('screencapture', '-x', `results/${name}.png`);
 let bad = 0;
+const ONLY = process.env.ONLY && new RegExp(process.env.ONLY);
 async function step(name, f) {
+  if (ONLY && !ONLY.test(name)) return;
   const t = Date.now();
   try { const note = await f(); console.log(`PASS ${name} (${Date.now() - t} ms)${note ? ': ' + note : ''}`); }
   catch (e) { bad++; console.log(`FAIL ${name}: ${e.message}`); shot('fail-' + bad); }
@@ -46,7 +48,8 @@ async function answer() {
   assert.ok(await until(() => cmd('pgrep', '-f', 'security add-trusted-cert').code === 0), 'macOS was not asked');
   await wait(2500); shot('question');
   ok('sudo', 'security', 'add-trusted-cert', '-d', '-r', 'trustRoot', '-p', 'ssl', '-k', '/Library/Keychains/System.keychain', pem);
-  cmd('pkill', '-f', 'security add-trusted-cert');
+  cmd('osascript', '-e', 'tell application "System Events" to key code 53'); // Escape, so that no question stays behind
+  if (!await until(() => cmd('pgrep', '-f', 'security add-trusted-cert').code !== 0, 5000)) { console.log('   Escape did not close the question'); cmd('pkill', '-f', 'security add-trusted-cert'); }
 }
 function distrust() {
   const a = cmd('sudo', 'security', 'remove-trusted-cert', '-d', pem);
@@ -165,7 +168,7 @@ async function chrome(urls) {
   await step('Undo removes both', async () => {
     distrust();
     await page.click('#rail button:has-text("Settings")'); await page.click('.page:last-child button:text-is("Undo")'); await page.click('#dialog button:has-text("Undo everything")');
-    assert.ok(await until(() => !certs()), 'certificate gone'); assert.ok(await until(oldEverywhere), 'proxy ' + proxies()); assert.ok(await until(() => !inKeychain(), 8000), 'left in the keychain');
+    assert.ok(await until(() => !certs()), 'certificate gone'); assert.ok(await until(oldEverywhere), 'proxy ' + proxies()); assert.ok(await until(() => !inKeychain(), 8000), 'left in the keychain ' + [cmd('sh', '-c', 'ps -axo pid,etime,command | grep [s]ecurity').out, cmd('security', 'find-certificate', '-a', '-c', 'AdSwatter').out.split('\n').filter((l) => /keychain/.test(l)), cmd('security', 'verify-cert', '-c', pem, '-L', '-l', '-p', 'ssl').out, cmd('security', 'dump-trust-settings').out, await page.innerText('#toast').catch((e) => e.message)].join(' | '));
     await wait(4000); assert.ok(running(), 'opens again by itself'); await kill();
   });
   await step('sets up again, then Remove takes everything away', async () => {
