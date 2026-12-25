@@ -77,7 +77,7 @@ test('nothing in Windows changes before the person agrees, and everything is und
     await page.click('input[aria-label="Show ads: Facebook"]');
     await page.waitForFunction(() => window.still.get().then((r) => r.value.config.adSites.length === 1));
     assert.deepEqual((await config()).adSites, ['example.com']);
-    await still('change', { adSites: [], adBrowsers: [] });
+    await still('change', { patch: { adSites: [], adBrowsers: [] } });
   });
   await t.test('the report has no web addresses in it', async () => {
     const out = path.join(dir, 'report.txt');
