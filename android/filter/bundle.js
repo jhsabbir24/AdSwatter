@@ -10,6 +10,8 @@ fs.mkdirSync(out, { recursive: true });
 const words = [ // the same pages and button, in words that fit a phone
   [/on this computer/g, 'on this phone'], [/Click what you want to hide\. Press Esc to cancel\./g, 'Tap what you want to hide.'],
 ];
+// The phone's Node.js doesn't know which letters exist in other languages (see older-node.js). Taking all of them is fine here.
+const letters = (text) => text.replace(/\\p\{ID_(Start|Continue)\}/g, (m, w) => (w === 'Start' ? '' : '0-9_') + 'a-zA-Z\\xAA-\\uFFFF');
 const phone = (text) => words.reduce((t, [from, to]) => t.replace(from, to), text);
 // The library keeps this class to itself, so the package needs its real address.
 const inner = path.join(path.dirname(require.resolve('@ghostery/adblocker')), 'html-filtering.js');
@@ -20,7 +22,11 @@ require('esbuild').build({
   outdir: out, bundle: true, platform: 'node', target: 'node18', minifySyntax: true, minifyWhitespace: true, legalComments: 'none',
   external: ['tls-impersonate', 'bufferutil', 'utf-8-validate', 'koffi'], logLevel: 'warning', define: { 'process.versions.electron': 'undefined' },
 }).then(() => {
-  fs.writeFileSync(path.join(out, 'main.js'), phone(fs.readFileSync(path.join(out, 'main.js'), 'utf8')));
+  for (const f of ['main.js', 'builder.js']) {
+    const text = letters(phone(fs.readFileSync(path.join(out, f), 'utf8')));
+    if (/\\p\{/i.test(text)) throw new Error(f + ' has a pattern that the Node.js for phones can\'t read');
+    fs.writeFileSync(path.join(out, f), text);
+  }
   fs.writeFileSync(path.join(out, 'client.bundle.js'), phone(fs.readFileSync(path.join(root, 'src/core/client.bundle.js'), 'utf8')));
   // The app itself reads the same settings and the same list of filter lists.
   const defaults = require('../../src/core/defaults');

@@ -5,9 +5,7 @@ const fs = require('node:fs');
 const net = require('node:net');
 const { EventEmitter } = require('node:events');
 
-// Newer versions of Node.js have these by themselves.
-globalThis.crypto ??= require('node:crypto').webcrypto;
-globalThis.File ??= require('node:buffer').File;
+require('./older-node');
 
 // ---- the same messages that process.js gets from Electron on a computer ----
 const parent = new EventEmitter();

@@ -23,7 +23,7 @@ test.before(async () => {
   world = await createWorld();
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'phone-'));
   const at = path.join(dir, 'filter.sock');
-  child = spawn(process.env.NODE18, [path.join(__dirname, '../app/src/main/assets/filter/main.js'), at], { stdio: ['ignore', 'inherit', 'inherit'] });
+  child = spawn(process.env.NODE18, ['--require', path.join(__dirname, 'like-phone.js'), path.join(__dirname, '../app/src/main/assets/filter/main.js'), at], { stdio: ['ignore', 'inherit', 'inherit'] });
   for (let i = 0; i < 100 && !socket; i++) { await new Promise((r) => setTimeout(r, 100)); if (fs.existsSync(at)) socket = net.connect(at); }
   let text = ''; socket.setEncoding('utf8');
   socket.on('error', () => {});

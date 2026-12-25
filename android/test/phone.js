@@ -12,7 +12,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (f, ms = 30000, every = 700) => { const end = Date.now() + ms; let v; while (Date.now() < end) { try { v = await f(); if (v) return v; } catch {} await wait(every); } return false; };
 const shot = (name) => { const r = spawnSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8, timeout: 30000 }); fs.writeFileSync(path.join(out, name + '.png'), r.stdout); };
 let bad = 0;
-const keepLog = () => { const l = sh('logcat -d -s AdSwatter AndroidRuntime:E DEBUG libc linker ActivityManager').split('\n').filter((x) => !/ActivityManager/.test(x) || /adswatter/.test(x)).join('\n') + sh(`dumpsys activity exit-info ${APP}`); fs.writeFileSync(path.join(out, 'log.txt'), l); return l; };
+const keepLog = () => { const l = sh('logcat -d -s AdSwatter AndroidRuntime:E DEBUG libc:F linker nodejs node ActivityManager').split('\n').filter((x) => !/ActivityManager/.test(x) || /adswatter/.test(x)).join('\n') + sh(`dumpsys activity exit-info ${APP}`); fs.writeFileSync(path.join(out, 'log.txt'), l); return l; };
 async function step(name, f) {
   const t = Date.now();
   try { const note = await f(); console.log(`PASS ${name} (${Date.now() - t} ms)${note ? ': ' + note : ''}`); }

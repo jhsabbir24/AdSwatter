@@ -1,5 +1,6 @@
 'use strict';
 // Reading 170,000 rules takes a phone a while and much memory, so the result is kept until a list changes.
+require('./older-node');
 const { workerData, parentPort } = require('node:worker_threads');
 const fs = require('node:fs');
 const path = require('node:path');
