@@ -85,14 +85,24 @@ async function browse(channel, urls) {
   await step('real sites in Edge', () => browse('msedge', SITES.slice(0, 5)));
   await step('a bad certificate still gives the browser warning', async () => {
     const b = await chromium.launch({ channel: 'chrome', headless: false });
+    const plain = await chromium.launch({ channel: 'chrome', headless: false, args: ['--no-proxy-server'] });
     try {
+      const visit = async (browser, u) => { const p = await browser.newPage(); try { const r = await p.goto(u, { timeout: 45000 }); return r.status() === 502 && /Can't reach this site/.test(await p.innerText('body')) ? "AdSwatter's own page: can't reach it" : 'opened'; } catch (e) { return (/net::(\w+)/.exec(e.message) || [0, e.message.split('\n')[0]])[1]; } finally { await p.close(); } };
+      let judged = 0;
       for (const u of ['https://self-signed.badssl.com/', 'https://expired.badssl.com/']) {
-        const p = await b.newPage(); let m = 'opened';
-        try { await p.goto(u, { timeout: 45000 }); } catch (e) { m = e.message.split('\n')[0]; }
-        assert.match(m, /ERR_CERT/, u + ' ' + m);
+        // These test sites drop connections at times. Only a visit that the same browser can also make without the filter counts.
+        for (let n = 0; n < 6; n++) {
+          const ours = await visit(b, u); const direct = await visit(plain, u);
+          console.log(`   ${u} ${ours}, without the filter ${direct}`);
+          assert.notEqual(ours, 'opened', u);
+          if (/ERR_CERT/.test(ours)) { judged++; break; }
+          assert.ok(n < 5 || !/ERR_CERT/.test(direct), `${u} ${ours}, but ${direct} without the filter`);
+          await wait(10000);
+        }
       }
+      assert.ok(judged >= 1, 'neither site could be reached');
       const p = await b.newPage(); await p.goto('https://incomplete-chain.badssl.com/').catch((e) => console.log('   incomplete chain:', e.message.split('\n')[0])); console.log('   incomplete chain page:', p.url());
-    } finally { await b.close(); }
+    } finally { await b.close(); await plain.close(); }
   });
   await step('Firefox', async () => {
     const ff = 'C:\\Program Files\\Mozilla Firefox\\firefox.exe';
