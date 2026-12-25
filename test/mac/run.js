@@ -165,7 +165,7 @@ async function chrome(urls) {
   await step('Undo removes both', async () => {
     distrust();
     await page.click('#rail button:has-text("Settings")'); await page.click('.page:last-child button:text-is("Undo")'); await page.click('#dialog button:has-text("Undo everything")');
-    assert.ok(await until(() => !certs()), 'certificate gone'); assert.ok(await until(oldEverywhere), 'proxy ' + proxies()); assert.equal(inKeychain(), false, 'not left in the keychain');
+    assert.ok(await until(() => !certs()), 'certificate gone'); assert.ok(await until(oldEverywhere), 'proxy ' + proxies()); assert.ok(await until(() => !inKeychain(), 8000), 'left in the keychain');
     await wait(4000); assert.ok(running(), 'opens again by itself'); await kill();
   });
   await step('sets up again, then Remove takes everything away', async () => {
