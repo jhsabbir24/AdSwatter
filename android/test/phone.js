@@ -78,6 +78,11 @@ async function visit(url, name, ms = 6000) {
   await until(() => parseFloat(sh('cat /proc/loadavg')) < 3, 150000, 5000);
   await step('before: ad servers can be reached', async () => { const a = await until(() => address('doubleclick.net'), 60000); assert.ok(a && !/^0\./.test(a), 'got ' + a); return a; });
 
+  await step('the copies of the lists can be downloaded', async () => {
+    const lists = JSON.parse(fs.readFileSync(path.join(__dirname, '../app/src/main/assets/filter/lists.json'), 'utf8')); const all = [];
+    for (const l of lists) for (const u of [l.mirror, l.url.replace(/^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\//, 'https://cdn.jsdelivr.net/gh/$1/$2@$3/')]) if (u && u !== l.url) { const r = await fetch(u).catch((e) => ({ status: String(e), text: () => '' })); all.push(`${l.id} ${r.status} ${(await r.text()).length} ${new URL(u).host}`); }
+    console.log('   ' + all.join('\n   '));
+  });
   await step('installs and opens', async () => { const r = run('install', '-r', '-g', apk); assert.match(r, /Success/); await openApp(); await wait(1500); shot('01-first'); const s = await S(); assert.equal(s.config.enabled, false); });
   await step('makes its certificate and saves it', async () => {
     await openApp(); await app.js('go("web")'); await wait(900); shot('05-web');
@@ -91,7 +96,7 @@ async function visit(url, name, ms = 6000) {
     await openApp(); await app.js('go("protection")'); await wait(900);
     await press('#shield'); await wait(3500); shot('02-question');
     await tap(/^(OK|Allow)$/i);
-    const s = await until(running, 60000); assert.ok(s, JSON.stringify((await S()).status)); await wait(2500); shot('03-on');
+    const s = await until(running, 60000); assert.ok(s, JSON.stringify((await S()).status)); await wait(2500); shot('03-on'); assert.ok(s.status.rules > 100000, 'rules ' + s.status.rules);
     return `${s.status.rules} rules`;
   });
   await step('blocks ad servers in every app', async () => {
@@ -140,7 +145,8 @@ async function visit(url, name, ms = 6000) {
       const get = (more) => spawnSync('sh', ['-c', `curl -sk -m 60 -o /dev/null -w '%{http_code} %{size_download} bytes %{time_total} s' ${more} -A '${ua}' -H 'Accept: text/html' -H 'Sec-Fetch-Dest: document' -H 'Sec-Fetch-Mode: navigate' '${u}'`], { encoding: 'utf8' }).stdout.trim();
       all.push(`${u}: straight ${get('')}, filtered ${get('-x http://127.0.0.1:18451')}, again ${get('-x http://127.0.0.1:18451')}`);
     }
-    return all.join(' | ');
+    const warm = []; for (let i = 0; i < 12; i++) warm.push(spawnSync('sh', ['-c', `curl -sk -m 60 -o /dev/null -w '%{time_connect}/%{time_appconnect}/%{time_total}' -x http://127.0.0.1:18451 -A '${ua}' https://en.wikipedia.org/wiki/Android`], { encoding: 'utf8' }).stdout);
+    return all.join(' | ') + ' | warm ' + warm.join(' ');
   });
   const sitesOpened = {};
   for (const [u, n] of [['https://www.bbc.com/news', 'bbc'], ['https://www.prothomalo.com/', 'prothomalo'], ['https://timesofindia.indiatimes.com/', 'toi'], ['https://www.speedtest.net/', 'speedtest'], ['https://en.wikipedia.org/wiki/Android', 'wikipedia']]) {

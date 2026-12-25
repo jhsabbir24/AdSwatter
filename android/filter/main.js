@@ -39,6 +39,18 @@ tls.createSecureContext = (o = {}) => {
   if (!known.has(key)) known.set(key, createSecureContext(o));
   return known.get(key);
 };
+// The server with the lists is sometimes busy, and some networks block it. This one has copies.
+const get = globalThis.fetch;
+globalThis.fetch = async (url, options) => {
+  const first = await get(url, options).catch((e) => e);
+  const copy = String(url).replace(/^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\//, 'https://cdn.jsdelivr.net/gh/$1/$2@$3/');
+  if (!first.ok && copy !== String(url)) {
+    const second = await get(copy, { ...options, signal: AbortSignal.timeout(60000) }).catch(() => null);
+    if (second?.ok) return second;
+  }
+  if (first instanceof Error) throw first;
+  return first;
+};
 const { Core } = require('../../src/core/proxy');
 // Apps show web pages in a part of Chrome that calls itself "wv" and doesn't accept this phone's own
 // certificate. Firefox doesn't either. Their secure traffic is never opened.

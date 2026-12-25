@@ -179,7 +179,7 @@ const VIEWS = {
       const s = S.status; const want = S.config.enabled; const on = want && s.on && s.ready; const { total } = S.stats;
       button.classList.toggle('off', !on); button.setAttribute('aria-pressed', on); knob.checked = want;
       title.textContent = !want ? 'Protection is off' : on ? 'Protection is on' : s.privateDns ? 'Protection is paused' : 'Starting protection';
-      sub.textContent = !want ? (S.stats.total.ads + S.stats.total.trackers ? 'Ads and trackers can load in every app.' : 'Turn it on, then tap OK when Android asks.') : !on ? s.privateDns ? 'Another setting of your phone is in the way.' : 'Getting the filter lists. This takes a few seconds.' : s.web === 'on' ? 'Ads are blocked in your apps and removed from web pages.' : 'Ad and tracking companies are blocked in all your apps.';
+      sub.textContent = !want ? (S.stats.total.ads + S.stats.total.trackers ? 'Ads and trackers can load in every app.' : 'Turn it on, then tap OK when Android asks.') : !on ? s.privateDns ? 'Another setting of your phone is in the way.' : s.failed.length ? 'The filter lists didn\u2019t download, so nothing is blocked yet. It tries again every minute.' : 'Getting the filter lists. This takes a few seconds.' : s.web === 'on' ? 'Ads are blocked in your apps and removed from web pages.' : 'Ad and tracking companies are blocked in all your apps.';
       for (const r of rows) {
         const [n, one, many] = r.count(total); r.state.checked = S.config[r.key]; r.el.classList.toggle('quiet', !on || !S.config[r.key]);
         if (!(S.config[r.key] && on && n)) { r.note.textContent = !S.config[r.key] ? 'Off' : !on ? 'Waiting for protection' : 'On'; continue; }

@@ -32,8 +32,8 @@ require('esbuild').build({
   const defaults = require('../../src/core/defaults');
   fs.writeFileSync(path.join(out, 'defaults.json'), JSON.stringify({ ...defaults, enabled: false, adApps: [] }));
   const { LISTS } = require('../../src/core/lists');
-  const dns = { id: 'dns', group: 'apps', dns: true, name: 'AdGuard DNS filter', about: 'Ad and tracking companies, for all apps.', url: 'https://raw.githubusercontent.com/AdguardTeam/AdGuardSDNSFilter/gh-pages/Filters/filter.txt', licence: 'GPL-3.0', on: true };
-  fs.writeFileSync(path.join(out, 'lists.json'), JSON.stringify([dns, ...LISTS.map((l) => ({ ...l, dns: l.kind === 'hosts' || l.id === 'easyprivacy' }))]));
+  const dns = { id: 'dns', group: 'apps', dns: true, name: 'AdGuard DNS filter', about: 'Ad and tracking companies, for all apps.', url: 'https://raw.githubusercontent.com/AdguardTeam/AdGuardSDNSFilter/gh-pages/Filters/filter.txt', licence: 'GPL-3.0', on: true, mirror: 'https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt' };
+  fs.writeFileSync(path.join(out, 'lists.json'), JSON.stringify([dns, ...LISTS.map((l) => ({ ...l, dns: l.kind === 'hosts' || l.id === 'easyprivacy', ...(l.id === 'easyprivacy' ? { mirror: 'https://easylist.to/easylist/easyprivacy.txt' } : {}) }))]));
   const licences = fs.readFileSync(path.join(root, 'THIRD-PARTY.txt'), 'utf8') + '\n' + '='.repeat(70) + '\nNode.js 18.20.4 for mobile\n\n' + fs.readFileSync(path.join(__dirname, '../NODE-LICENSE.txt'), 'utf8');
   fs.writeFileSync(path.join(out, '../licences.txt'), licences);
 });

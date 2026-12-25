@@ -293,7 +293,7 @@ class State implements FilterLink.Listener {
     }
     private File listFile(String id) { return file("lists/" + id + ".txt"); }
     private boolean hasLists() { return listFile("dns").exists(); }
-    private void refresh() { if (enabled()) try { download(24 * HOUR); } catch (RuntimeException e) { log("refresh " + e); } }
+    private void refresh() { if (enabled()) try { download(24 * HOUR); if (web.equals("failed")) { restarts = 0; syncFilter(); } } catch (RuntimeException e) { log("refresh " + e); } }
 
     /** Gets what is missing or older than maxAge. A failed download keeps the old copy. */
     private void download(long maxAge) {
@@ -306,15 +306,27 @@ class State implements FilterLink.Listener {
             File f = listFile(id);
             if (System.currentTimeMillis() - f.lastModified() < maxAge) continue;
             Exception problem = null;
-            for (int n = 0; n < 3; n++) {
-                try { fetch(l.getString("url"), f); problem = null; changed = true; break; } catch (Exception e) { problem = e; }
+            List<String> from = addresses(l);
+            for (int n = 0; n < 4; n++) {
+                try { fetch(from.get(n % from.size()), f); problem = null; changed = true; break; } catch (Exception e) { problem = e; }
                 try { Thread.sleep(1500L * (n + 1)); } catch (InterruptedException e) { return; }
             }
             synchronized (failed) { if (problem == null) failed.remove(id); else { failed.put(id, l.optString("name")); log("list failed " + id + " " + problem); } }
         }
         busy = false;
         if (changed || !ready) readLists();
+        // Without the main list nothing much is blocked, so don't wait for the next round.
+        if (!ready) work.schedule(this::refresh, 45, TimeUnit.SECONDS);
         push();
+    }
+    /** Where a list can be downloaded. The first server is sometimes busy, and some networks block it. */
+    private static List<String> addresses(JSONObject l) {
+        String url = l.optString("url");
+        List<String> all = new ArrayList<>(Arrays.asList(url));
+        if (l.has("mirror")) all.add(l.optString("mirror"));
+        String copy = url.replaceFirst("^https://raw\\.githubusercontent\\.com/([^/]+)/([^/]+)/([^/]+)/", "https://cdn.jsdelivr.net/gh/$1/$2@$3/");
+        if (!copy.equals(url)) all.add(copy);
+        return all;
     }
     private static void fetch(String url, File to) throws IOException {
         if (!url.startsWith("https://")) throw new IOException("only https:// addresses are allowed");
@@ -349,7 +361,7 @@ class State implements FilterLink.Listener {
         }
         d.ads.done(); d.allow.done(); d.trackers.done(); d.threats.done(); d.adult.done();
         boolean first = !ready;
-        ready = d.ads.size() > 0 || !hasLists() && d.threats.size() > 0;
+        ready = d.ads.size() > 0 || lists().stream().noneMatch((l) -> l.optString("id").equals("dns") && l.optBoolean("enabled"));
         setRule(d);
         if (first && ready) forget();
         push();
