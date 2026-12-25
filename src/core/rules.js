@@ -35,7 +35,7 @@ function safeSearch(url) {
   return u.href;
 }
 
-const PROGRAM = /\.(exe|msi|msix|bat|cmd|com|scr|ps1|vbs|jar|apk)$/i;
+const PROGRAM = /\.(exe|msi|msix|bat|cmd|com|scr|ps1|vbs|jar|apk|dmg|pkg)$/i;
 const isProgram = (url, disposition) => {
   const name = /filename\*?=(?:utf-8'')?"?([^";]+)/i.exec(disposition || '');
   return PROGRAM.test(name ? name[1].trim() : '') || PROGRAM.test(hostOf(url) ? new URL(url).pathname.replace(/\.com$/i, '') : '');

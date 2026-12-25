@@ -6,7 +6,7 @@
   "scripts": {
     "bundle": "node scripts/bundle.js",
     "start": "npm run bundle && electron .",
-    "test": "npm run bundle && node --test --test-force-exit test/filter.test.js test/app.test.js",
+    "test": "npm run bundle && node --test --test-force-exit test/filter.test.js test/app.test.js test/mac/plan.test.js",
     "dist": "npm run bundle && node scripts/licences.js && node scripts/dist.js"
   },
   "author": "Sabbir",
@@ -37,6 +37,7 @@
       "src/**",
       "build/icon.png",
       "build/tray-*.png",
+      "build/menubar-*.png",
       "THIRD-PARTY.txt",
       "!**/*.map",
       "!**/*.d.ts",
@@ -53,7 +54,11 @@
       "target": [
         "nsis"
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "files": [
+        "!src/mac/**",
+        "!build/menubar-*.png"
+      ]
     },
     "nsis": {
       "oneClick": true,
@@ -62,6 +67,26 @@
       "artifactName": "AdSwatter-Setup-${version}.exe",
       "deleteAppDataOnUninstall": false
     },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "icon": "build/icon-mac.png",
+      "category": "public.app-category.utilities",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "files": [
+        "!src/win/**",
+        "!build/tray-*.png",
+        "!node_modules/tls-impersonate/**"
+      ]
+    },
+    "dmg": {
+      "artifactName": "AdSwatter-${version}-mac.${ext}",
+      "title": "AdSwatter"
+    },
+    "npmRebuild": false,
     "publish": null,
     "copyright": "Copyright © 2026 Sabbir"
   }
