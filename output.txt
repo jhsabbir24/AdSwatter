@@ -1,0 +1,60 @@
+connections [ 'Ethernet' ] [ 'http://old.example/old.pac' ]
+PASS installs, and the signature is whole (5683 ms): 1.2.0, needs macOS 13.0, arm64
+   /THIRD-PARTY.txt /build /build/icon.png /build/menubar-offTemplate.png /build/menubar-offTemplate@2x.png /build/menubar-onTemplate.png /build/menubar-onTemplate@2x.png /src /src/core /src/core/builder.js /src/core/client.bundle.js /src/core/defaults.js /src/core/filters.js /src/core/html-filter.js /src/core/inject.js /src/core/lists.js /src/core/pages.js /src/core/process.js /src/core/proxy.js /src/core/rules.js /src/core/step.js /src/main.js /src/preload.js /src/store.js /src/ui /src/ui/app.js /src/ui/index.html /src/ui/style.css /src/mac /src/mac/caller.js /src/mac/system.js /package.json
+PASS the package holds what the Mac needs and nothing else (17 ms)
+PASS changes nothing before the person agrees (4310 ms)
+   Escape did not close the question
+PASS turns on (9991 ms): 169330 rules, failed lists []
+PASS real sites in Chrome (53695 ms): 
+   https://www.prothomalo.com/
+      with 200 cert by "AdSwatter Personal Certificate", text 3364, errors 1
+      without 200 cert by "WE1", text 3080, errors 0
+   https://www.cnn.com/
+      with 200 cert by "AdSwatter Personal Certificate", text 8661, errors 1
+      without 200 cert by "GlobalSign Atlas E46 OV TLS CA 2026 Q3", text 8661, errors 0
+   https://en.wikipedia.org/wiki/Ad_blocking
+      with 200 cert by "AdSwatter Personal Certificate", text 49693, errors 0
+      without 429 cert by "YE1", text 449, errors 0
+   https://stackoverflow.com/questions
+      with 403 cert by "AdSwatter Personal Certificate", text 10026, errors 1
+      without 403 cert by "YE1", text 9324, errors 0
+   https://www.thedailystar.net/
+      with 200 cert by "AdSwatter Personal Certificate", text 9798, errors 5
+      without 200 cert by "WE6", text 9798, errors 0
+   https://www.forbes.com/
+      with 403 cert by "AdSwatter Personal Certificate", text 0, errors 0
+      without 200 cert by "GlobalSign Atlas R46 DV TLS CA 2026 Q4", text 19136, errors 0
+   https://www.speedtest.net/
+      with 200 cert by "AdSwatter Personal Certificate", text 906, errors 0
+      without 200 cert by "WE1", text 906, errors 0
+   https://www.espncricinfo.com/
+      with 200 cert by "AdSwatter Personal Certificate", text 9745, errors 0
+      without 200 cert by "DigiCert Global G3 TLS ECC SHA384 2020 CA1", text 9746, errors 0
+   https://www.bbc.com/news
+      with 200 cert by "AdSwatter Personal Certificate", text 7463, errors 0
+      without 200 cert by "GlobalSign GCC R46 OV TLS CA 2025", text 7463, errors 0
+   https://github.com/
+      with 200 cert by "AdSwatter Personal Certificate", text 3670, errors 0
+      without 200 cert by "Sectigo Public Server Authentication CA DV E36", text 3670, errors 0
+   https://www.daraz.com.bd/
+      with 200 cert by "AdSwatter Personal Certificate", text 15789, errors 0
+      without 200 cert by "GlobalSign GCC R3 OV TLS CA 2024", text 15761, errors 0
+   https://www.fda.gov/
+      with 200 cert by "AdSwatter Personal Certificate", text 2829, errors 0
+      without 200 cert by "HydrantID Server CA O1", text 2829, errors 0
+PASS Safari (24577 ms): 210 requests filtered, 22 blocked
+PASS Safari with its ads switched on, and Mail-like apps left alone (32685 ms): 36 requests, 6 trackers blocked
+PASS the button on a page works in Safari (25065 ms)
+PASS Firefox (5100 ms): 109 requests filtered, 17 blocked
+PASS Mac programs still connect (956 ms)
+PASS a bad certificate still gives the browser warning (11534 ms): ERR_CERT_AUTHORITY_INVALID
+PASS every page opens (6814 ms)
+PASS closing the window keeps it running (3194 ms)
+PASS off gives the old setting back, on takes it again (830 ms)
+PASS survives being killed (3713 ms)
+PASS quit gives the old setting back at once (812 ms)
+PASS an update keeps the settings and asks for nothing (2353 ms)
+PASS Undo removes both (6410 ms)
+   Escape did not close the question
+PASS sets up again, then Remove takes everything away (11927 ms)
+ALL PASSED
