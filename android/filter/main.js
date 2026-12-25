@@ -15,6 +15,12 @@ parent.postMessage = (m) => { const line = JSON.stringify(m) + '\n'; if (app) ap
 process.parentPort = parent;
 
 // ---- what is different on a phone ----
+// Some sites send a header twice that may only be there once. Browsers don't mind, but this version of
+// Node.js then drops the whole answer.
+const ONCE = new Set(['access-control-allow-credentials', 'access-control-max-age', 'age', 'content-encoding', 'content-language', 'content-length', 'content-location', 'content-range', 'content-type', 'date', 'etag', 'expires', 'last-modified', 'location', 'retry-after', 'x-content-type-options']);
+const { Http2ServerResponse } = require('node:http2');
+const { setHeader } = Http2ServerResponse.prototype;
+Http2ServerResponse.prototype.setHeader = function (name, value) { return setHeader.call(this, name, Array.isArray(value) && ONCE.has(String(name).toLowerCase()) ? value[0] : value); };
 const step = require('../../src/core/step');
 const original = step.createStep;
 step.createStep = (core) => class PhoneStep extends original(core) {

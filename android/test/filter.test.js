@@ -44,7 +44,7 @@ test.after(async () => { await browser?.close(); socket?.end(); child?.kill(); w
 
 test('loads the filter lists', () => { assert.ok(built.rules > 100000, String(built.rules)); console.log('rules', built.rules, 'memory', fs.readFileSync(`/proc/${child.pid}/status`, 'utf8').match(/VmRSS.*/)[0], 'peak', fs.readFileSync(`/proc/${child.pid}/status`, 'utf8').match(/VmHWM.*/)[0]); });
 
-for (const at of ['/', '/gzip', '/br', '/csp']) test('cleans ' + at + ' in Chrome', async () => {
+for (const at of ['/', '/gzip', '/br', '/csp', '/twice']) test('cleans ' + at + ' in Chrome', async () => {
   const ctx = await open(); const page = await ctx.newPage();
   world.log.length = 0;
   await page.goto('https://news.example.com' + at); await page.waitForTimeout(1200);
@@ -52,6 +52,7 @@ for (const at of ['/', '/gzip', '/br', '/csp']) test('cleans ' + at + ' in Chrom
   assert.equal(await page.locator('.keep').isVisible(), true);
   assert.ok(!world.log.some((l) => /doubleclick|analytics/.test(l.host)));
   assert.doesNotMatch(world.log.find((l) => l.url === at).headers['accept-encoding'], /zstd/);
+  if (at === '/twice') assert.equal(await page.evaluate(() => document.cookie.split('; ').length), 2);
   await ctx.close();
 });
 

@@ -30,6 +30,7 @@ async function createWorld() {
     if (req.url === '/br') return html(zlib.brotliCompressSync(PAGE()), { 'content-encoding': 'br' });
     if (req.url === '/zstd') return html(zlib.zstdCompressSync(PAGE()), { 'content-encoding': 'zstd' });
     if (req.url === '/csp') return html(PAGE().replace(/<script>/g, '<script nonce="abc">'), { 'content-security-policy': "default-src 'none'; script-src 'nonce-abc' https://cdn.example.com; style-src 'self'; connect-src 'none'" });
+    if (req.url === '/twice') { res.writeHead(200, ['content-type', 'text/html', 'x-content-type-options', 'nosniff', 'X-Content-Type-Options', 'nosniff', 'set-cookie', 'a=1', 'set-cookie', 'b=2']); return res.end(PAGE()); }
     if (req.url === '/nocharset') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end('<!doctype html><html><head><meta name="x" content="y"><meta charset="utf-8"><title>খবর</title></head><body><h1 id="title">বাংলা</h1></body></html>'); }
     if (req.url === '/emptygzip') { res.writeHead(302, { 'content-type': 'text/html', 'content-encoding': 'gzip', location: '/' }); return res.end(); }
     if (req.url === '/cut') { const z = zlib.gzipSync(PAGE()); return html(z.subarray(0, z.length - 9), { 'content-encoding': 'gzip' }); }
