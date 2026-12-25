@@ -1,0 +1,10 @@
+name: Mac probe
+on: { push: { branches: [mac-probe] } }
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash probe.sh 2>&1
