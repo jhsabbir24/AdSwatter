@@ -1,8 +1,8 @@
 'use strict';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const page = (title, text, extra = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(title)}</title>
-<style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.55 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;background:light-dark(#f3f7f5,#0e1614);color:light-dark(#14211e,#e6efec)}
-main{max-width:30rem;padding:2rem}h1{font-size:1.75rem;line-height:1.2;margin:0 0 .75rem}p{margin:0 0 1rem}a{color:light-dark(#0b7a6f,#5cd0c0)}code{overflow-wrap:anywhere}</style></head><body><main><h1>${esc(title)}</h1>${text}${extra}</main></body></html>`;
+<style>:root{color-scheme:dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.55 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;background:linear-gradient(#437c1e,#1d5c2f 46%,#07493a 72%) fixed;color:#fff}
+main{max-width:30rem;padding:2rem}h1{font-size:1.75rem;line-height:1.2;margin:0 0 .75rem}p{margin:0 0 1rem}a{color:#d3f0a8}code{overflow-wrap:anywhere}</style></head><body><main><h1>${esc(title)}</h1>${text}${extra}</main></body></html>`;
 
 module.exports = {
   threat: (host, link) => page('This site is on a scam list',

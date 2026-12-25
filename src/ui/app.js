@@ -25,10 +25,20 @@ const ICONS = {
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.300 9.300a2.700 2.700 0 1 1 4 2.400c-.9.500-1.300 1-1.300 2M12 16.800v.1"/>',
   settings: '<path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h11M20 18h1"/><circle cx="15" cy="6" r="2.500"/><circle cx="9" cy="12" r="2.500"/><circle cx="17" cy="18" r="2.500"/>',
 };
-const PAGES = [['protection', 'Protection'], ['ads', 'Ad blocker'], ['tracking', 'Tracking'], ['safety', 'Safe browsing'], ['family', 'Family'], ['log', 'Activity'], ['settings', 'Settings'], ['help', 'Help']];
+// Every page has a shade of its own between olive and teal, and one fades into the next.
+const PAGES = [
+  ['protection', 'Protection', { glow: '#559322', warm: '#0c6a55', top: '#3b741d', bottom: '#053a30' }],
+  ['ads', 'Ad blocker', { glow: '#0f8a72', warm: '#3f7a1f', top: '#0b5b4d', bottom: '#052b2a' }],
+  ['tracking', 'Tracking', { glow: '#2c8a3e', warm: '#0b5a66', top: '#1d5c2f', bottom: '#06302f' }],
+  ['safety', 'Safe browsing', { glow: '#8a8a1c', warm: '#1f6b33', top: '#575f16', bottom: '#0c3324' }],
+  ['family', 'Family', { glow: '#1b9170', warm: '#0f6a68', top: '#0c5a4a', bottom: '#052c2f' }],
+  ['log', 'Activity', { glow: '#0d7a78', warm: '#4a7f1e', top: '#07514f', bottom: '#04282a' }],
+  ['settings', 'Settings', { glow: '#4d7d3a', warm: '#0c5f55', top: '#2f5a2b', bottom: '#08302a' }],
+  ['help', 'Help', { glow: '#6d9426', warm: '#0a6660', top: '#446b1b', bottom: '#073a34' }],
+];
 const icon = (id) => { const el = h('span', { className: 'icon', 'aria-hidden': true }); el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[id]}</svg>`; return el; }; // fixed text from this file
 const SWATTER = 'M3.600 12h8.600M12.200 10.200q0-1.200 1.200-1.200h5q1.200 0 1.200 1.200v3.600q0 1.200-1.200 1.200h-5q-1.200 0-1.200-1.200z';
-const shieldArt = () => { const el = h('div', { className: 'art' }); el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="body" d="${SHIELD}"/><path class="edge" d="${SHIELD}"/><text x="13.900" y="18.300" text-anchor="middle">AD</text><g transform="translate(0 -1.500) rotate(-36 12 12)"><g class="swatter"><path class="back" d="${SWATTER}"/><path class="front" d="${SWATTER}"/><path class="holes" d="M14.700 9v6M17.100 9v6M12.200 12h7.400"/></g></g></svg>`; return el; }; // fixed text from this file
+const shieldArt = () => { const el = h('div', { className: 'art' }); el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><text x="13.900" y="18.300" text-anchor="middle">AD</text><g transform="translate(0 -1.500) rotate(-36 12 12)"><g class="swatter"><path class="back" d="${SWATTER}"/><path class="front" d="${SWATTER}"/><path class="holes" d="M14.700 9v6M17.100 9v6M12.200 12h7.400"/></g></g></svg>`; return el; }; // fixed text from this file
 const KIND = { ads: 'Ad', trackers: 'Tracker', threats: 'Scam site', parental: 'Parental control' };
 const fmt = (n) => (n >= 100000 ? Math.round(n / 1000).toLocaleString() + 'K' : n.toLocaleString());
 
@@ -82,7 +92,7 @@ const moduleHead = (id, title, note, key) => h('div', { className: 'module' }, i
 const toggle = (on, set, disabled, label) => h('input', { type: 'checkbox', 'aria-label': label, id: 'c' + ids++, className: 'switch', checked: on, disabled, onchange: (e) => set(e.target.checked) });
 const dim = (key, ...kids) => h('div', { className: 'scroll' + (S.config[key] ? '' : ' dim') }, kids);
 const option = (key, title, note, disabled) => row(title, note, toggle(S.config[key], (v) => change({ [key]: v }), disabled));
-const group = (i, title, ...kids) => h('section', { className: 'section' + (title === 'Password' ? ' always' : '') }, h('h2', { className: 'group' }, title), h('div', { className: 'card rows' }, kids));
+const group = (i, title, ...kids) => h('section', { className: 'section rise' + (title === 'Password' ? ' always' : ''), style: { '--i': Math.min(i, 6) } }, h('h2', { className: 'group' }, title), h('div', { className: 'card rows' }, kids));
 // Sites with a switch of their own. The rest are typed.
 const AD_SITES = [['Facebook', 'facebook.com'], ['Instagram', 'instagram.com'], ['YouTube', 'youtube.com']];
 const AD_BROWSERS = [...(window.still.mac ? [['Safari', 'safari']] : []), ['Google Chrome', 'chrome', 'Brave counts as Chrome.'], ['Microsoft Edge', 'edge'], ['Firefox', 'firefox'], ['Opera', 'opera']];
@@ -95,17 +105,64 @@ function sites(key, placeholder, hidden = []) {
     S.config[key].some((s) => !hidden.includes(s)) ? h('div', { className: 'chips' }, S.config[key].filter((s) => !hidden.includes(s)).map((s) => h('span', { className: 'chip' }, s, h('button', { 'aria-label': 'Remove ' + s, onclick: () => change({ [key]: S.config[key].filter((x) => x !== s) }) }, '×')))) : null];
 }
 
+// ---- the shield: it fills with water when protection is on ----
+function fillShield(shield) {
+  const canvas = h('canvas', { width: 480, height: 520 });
+  const shape = new Path2D(); shape.addPath(new Path2D(SHIELD), new DOMMatrix([20, 0, 0, 20, 0, 19.6])); // the same place as the drawing on top
+  shield.querySelector('.art').prepend(canvas);
+  const g = canvas.getContext('2d');
+  const top = 63; const bottom = 460;
+  let level = 0; let speed = 0; let t = 0; let last = 0; let before = null;
+  const wave = (offset, color, height, y) => {
+    g.beginPath(); g.moveTo(0, 520);
+    for (let x = 0; x <= 480; x += 10) g.lineTo(x, y + Math.sin(x / 76 + t * 1.1 + offset) * height + Math.sin(x / 38 - t * .8 + offset) * height * .35);
+    g.lineTo(480, 520); g.fillStyle = color; g.fill();
+  };
+  const frame = (now) => {
+    if (!canvas.isConnected) return;
+    requestAnimationFrame(frame);
+    if (document.hidden || now - last < 30) return;
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    const off = shield.classList.contains('off');
+    if (before && !off && !calm) { shield.classList.add('swat'); setTimeout(() => shield.classList.remove('swat'), 700); }
+    before = off;
+    const target = off ? .14 : .84;
+    speed += ((target - level) * 26 - speed * 6.5) * dt;
+    level = calm ? target : level + speed * dt;
+    if (!calm) t += dt;
+    const swell = 4 + Math.min(24, Math.abs(speed) * 44);
+    const y = bottom - (bottom - top) * level;
+    g.clearRect(0, 0, 480, 520); g.save(); g.clip(shape);
+    g.fillStyle = 'rgba(3,30,22,.72)'; g.fillRect(0, 0, 480, 520);
+    wave(2, off ? 'rgba(210,220,212,.25)' : 'rgba(196,236,141,.4)', swell * 1.2, y - 10);
+    const fill = g.createLinearGradient(0, y, 0, bottom);
+    fill.addColorStop(0, off ? '#8d9991' : '#7db53c'); fill.addColorStop(.5, off ? '#6d7972' : '#3c9447'); fill.addColorStop(1, off ? '#59655e' : '#12795c');
+    wave(0, fill, swell, y);
+    g.restore(); g.lineWidth = 7; g.strokeStyle = off ? 'rgba(255,255,255,.6)' : '#f3f9ea'; g.stroke(shape);
+  };
+  requestAnimationFrame(frame);
+}
+
+function countUp(el, to) {
+  const from = +el.dataset.n || 0;
+  el.dataset.n = to;
+  if (calm || from === to) { el.textContent = fmt(to); return; }
+  const start = performance.now();
+  const step = (now) => { const k = Math.min(1, (now - start) / 600); if (+el.dataset.n !== to) return; el.textContent = fmt(Math.round(from + (to - from) * (1 - (1 - k) ** 3))); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
 const VIEWS = {
   protection() {
     if (!S.config.setupDone) return setup();
-    const button = h('button', { id: 'shield', 'aria-label': 'Protection', onclick: () => change({ enabled: !S.config.enabled }) }, shieldArt());
+    const button = h('button', { id: 'shield', 'aria-label': 'Protection', onclick: () => change({ enabled: !S.config.enabled }) }, shieldArt()); fillShield(button);
     const knob = toggle(S.config.enabled, (v) => change({ enabled: v }), false, 'Protection'); knob.classList.add('big-switch');
     const title = h('h1', { className: 'status' }); const sub = h('p', { className: 'soft' }); const notices = h('div');
     const parts = [['adBlocking', 'Ad blocker', 'ads', (t) => [t.ads, 'ad', 'ads']], ['tracking', 'Tracking protection', 'tracking', (t) => [t.trackers, 'tracker', 'trackers']],
       ['browsingSecurity', 'Safe browsing', 'safety', (t) => [t.threats, 'scam site', 'scam sites']], ['parental', 'Family', 'family', (t) => [t.parental, 'page', 'pages']]];
-    const rows = parts.map(([key, name, to, count]) => {
+    const rows = parts.map(([key, name, to, count], i) => {
       const note = h('p', { className: 'soft small' }); const state = toggle(S.config[key], (v) => change({ [key]: v }), false, name);
-      return { key, count, note, state, el: h('div', { className: 'part' }, h('button', { className: 'open', onclick: () => go(to) }, icon(to), h('span', {}, h('b', {}, name), note)), state) };
+      return { key, count, note, state, el: h('div', { className: 'card tilt part rise', style: { '--i': i + 1 } }, h('button', { className: 'open', onclick: () => go(to) }, icon(to), h('span', {}, h('b', {}, name), note)), state) };
     });
     live.stats = () => {
       const on = S.config.enabled && S.status.ready; const { total } = S.stats;
@@ -114,7 +171,10 @@ const VIEWS = {
       sub.textContent = !S.config.enabled ? 'Ads and trackers can load on every site.' : S.status.busy ? 'Getting the newest filters.' : S.status.ready ? 'Ads and trackers are blocked in all your browsers.' : 'This takes a few seconds.';
       for (const r of rows) {
         const [n, one, many] = r.count(total); r.state.checked = S.config[r.key]; r.el.classList.toggle('quiet', !on || !S.config[r.key]);
-        r.note.textContent = !S.config[r.key] ? 'Off' : !on ? 'Waiting for protection to be turned on' : n ? `${fmt(n)} ${n === 1 ? one : many} blocked` : 'On';
+        const counting = S.config[r.key] && on && n;
+        if (!counting) { r.note.textContent = !S.config[r.key] ? 'Off' : !on ? 'Waiting for protection to be turned on' : 'On'; continue; }
+        if (!r.note.firstElementChild) r.note.replaceChildren(h('span', { className: 'num' }), h('span', {}));
+        countUp(r.note.firstElementChild, n); r.note.lastElementChild.textContent = ` ${n === 1 ? one : many} blocked`;
       }
       const text = S.status.error || (S.status.other && `${S.status.other} is also running. Turn off its protection so that pages aren't filtered twice.`) || (S.status.failed.length ? `Couldn't refresh ${S.status.failed.map((f) => f.name).join(', ')}. AdSwatter will try again by itself.` : '');
       if (notices.dataset.t !== text) { notices.dataset.t = text; notices.replaceChildren(...(text ? [h('p', { className: 'notice' }, text)] : [])); }
@@ -131,15 +191,16 @@ const VIEWS = {
       const q = search.value.toLowerCase();
       const top = list.scrollTop;
       const shown = entries.filter((e) => (only === 'all' || e.action === 'blocked') && (!q || e.host.includes(q) || e.site.includes(q))).slice(-150).reverse();
-      list.replaceChildren(...(shown.length ? shown.map((e) => h('div', { className: 'entry', title: e.url },
+      list.replaceChildren(...(shown.length ? shown.map((e) => h('div', { className: 'entry', title: e.url, onmouseenter: () => light(e.host, true), onmouseleave: () => light(e.host, false) },
         h('span', { className: 'tag ' + (e.action === 'blocked' ? e.by : '') }, e.action === 'blocked' ? 'Blocked' : 'Allowed'),
         h('div', {}, h('p', {}, e.host), h('p', { className: 'soft small' }, `${e.action === 'blocked' ? KIND[e.by] : 'Request'} ${e.type === 'connection' ? 'from another program' : 'on ' + e.site}, ${new Date(e.time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`)),
         e.action === 'blocked' && ['ads', 'trackers'].includes(e.by) ? h('button', { className: 'pill', onclick: () => { change({ rules: [S.config.rules, `@@||${e.host}^`].filter(Boolean).join('\n') }); toast(`${e.host} is allowed from now on. You can undo this in Ad blocker, My rules.`); } }, 'Allow') : h('span')))
         : [h('div', { className: 'empty' }, entries.length ? 'Nothing matches.' : 'Open a website and what AdSwatter blocks shows up here.')]));
       list.scrollTop = top;
     };
+    const light = (host, on) => { for (const b of field.children) if (host.endsWith(b.dataset.host || '\0')) b.classList.toggle('lit', on); };
     const load = async () => { const more = await call('recent', { after }); if (more.length) { entries = [...entries, ...more].slice(-1000); after = entries.at(-1).id; if (!list.matches(':hover') || list.scrollTop < 4) draw(); } };
-    const bars = h('div', { className: 'bars' }); const most = h('div', { className: 'most' }); const since = h('p', { className: 'soft small' });
+    const bars = h('div', { className: 'bars' }); const field = h('div', { id: 'bubbles' }); let gathered = ''; const since = h('p', { className: 'soft small' });
     live.stats = () => {
       load();
       const { week, top, total } = S.stats; const sum = (x) => x.ads + x.trackers + x.threats; const high = Math.max(1, ...week.map(sum));
@@ -151,12 +212,11 @@ const VIEWS = {
         day.textContent = i === 6 ? 'Today' : new Date(x.day + 'T00:00').toLocaleDateString(undefined, { weekday: 'short' });
         bars.children[i].title = `${fmt(x.ads)} ads, ${fmt(x.trackers)} trackers, ${fmt(x.threats)} scam sites`;
       });
-      const key = JSON.stringify(top); if (most.dataset.k === key) return; most.dataset.k = key;
-      most.replaceChildren(...(top.length ? top.slice(0, 6).map((t) => h('div', { title: t.host }, h('span', {}, t.host), h('b', { className: 'num' }, fmt(t.count)), h('i', { style: { width: Math.max(2, t.count / top[0].count * 100) + '%' } }))) : [h('p', { className: 'soft small' }, 'Nothing blocked yet.')]));
+      const key = top.map((t) => t.host).join(); if (key !== gathered && field.clientWidth) { gathered = key; bubbles(field, top); }
     };
     draw(); setTimeout(() => live.stats && live.stats(), 30);
-    return [moduleHead('log', 'Activity', 'What AdSwatter blocked and what it let through.'), h('div', { className: 'split' }, h('div', { className: 'card log' }, h('div', { className: 'tools' }, search, seg), list),
-      h('div', { className: 'side' }, h('div', { className: 'card week' }, h('div', { className: 'head' }, h('h2', {}, 'Blocked this week'), since), bars), h('div', { className: 'card top' }, h('h2', {}, 'Blocked most often'), most)))];
+    return [moduleHead('log', 'Activity', 'What AdSwatter blocked and what it let through.'), h('div', { className: 'split' }, h('div', { className: 'card log rise' }, h('div', { className: 'tools' }, search, seg), list),
+      h('div', { className: 'side rise', style: { '--i': 2 } }, h('div', { className: 'card week' }, h('div', { className: 'head' }, h('h2', {}, 'Blocked this week'), since), bars), h('h2', {}, 'Blocked most often'), field))];
   },
 
   ads() {
@@ -208,6 +268,8 @@ const VIEWS = {
     const scripts = S.config.userscripts;
     return [moduleHead('settings', 'Settings', 'How AdSwatter works on this computer.'), h('div', { className: 'scroll' },
       group(0, 'General', row('Start with Windows', 'Opens quietly in the tray.', toggle(S.startup, (on) => call('startup', { on })))),
+      group(0, 'On web pages', option('pageButton', 'Small button on web pages', 'Sits at the right edge of a page. Click it to show or hide the ads of that site.'),
+        S.config.buttonHidden.length ? row('Sites without the button', S.config.buttonHidden.join(', '), h('button', { className: 'pill', onclick: () => change({ buttonHidden: [] }) }, 'Show it everywhere')) : null),
       group(1, 'What gets filtered', option('filterHttps', 'Filter secure pages', 'Most of the web is secure, so ads come back if this is off.'), option('otherPrograms', 'Block ad servers in other programs', "Secure traffic of other programs is never opened. Turn this off if a program can't connect.")),
       group(2, 'Never open these sites', h('p', { className: 'soft small', style: { padding: '13px 0 10px' } }, 'Banks and sign-in pages. Their traffic goes straight through, unread.'), sites('excludedHosts', 'mybank.com')),
       group(3, 'Extensions', row('Userscripts', 'Small scripts that change how a site works. Only add scripts you trust.', h('button', { className: 'pill', onclick: addScript }, 'Add a script')),
@@ -240,7 +302,7 @@ const VIEWS = {
 };
 
 function setup() {
-  const art = h('div', { id: 'shield', className: 'off' }, shieldArt());
+  const art = h('div', { id: 'shield', className: 'off' }, shieldArt()); fillShield(art);
   const start = h('button', { className: 'pill main start' }, 'Turn on protection'); const note = h('p', { className: 'soft', role: 'status' });
   start.onclick = async () => { start.disabled = true; start.textContent = 'Waiting for Windows'; art.classList.remove('off'); try { await call('setup'); } catch { start.disabled = false; start.textContent = 'Turn on protection'; art.classList.add('off'); } };
   live.stats = () => { if (start.textContent !== 'Waiting for Windows') { start.disabled = !S.status.ready; start.textContent = S.status.ready ? 'Turn on protection' : 'Getting ready'; } note.textContent = S.status.error || (S.status.other ? `${S.status.other} is running too. Turn off its protection first, so that pages aren't filtered twice.` : ''); };
@@ -263,10 +325,43 @@ async function addScript() {
   change({ userscripts: [...S.config.userscripts, { enabled: true, name: (/@name\s+(.+)/.exec(v[0]) || [])[1]?.trim() || 'Untitled script', code: v[0] }] });
 }
 
+// Circles with areas in proportion to their counts, packed around the largest.
+function bubbles(field, items) {
+  field.replaceChildren();
+  if (!items.length) return field.append(h('div', { className: 'empty' }, 'The companies you block most will gather here.'));
+  const gap = .07; const placed = []; const W = field.clientWidth; const H = field.clientHeight; const aspect = W / H;
+  for (const it of items) {
+    const r = Math.max(.24, Math.sqrt(it.count / items[0].count)); let best = { x: 0, y: 0, r };
+    if (placed.length) {
+      const spots = placed.length === 1 ? [...Array(24)].map((_, i) => ({ x: Math.cos(i / 12 * Math.PI) * (1 + r + gap), y: Math.sin(i / 12 * Math.PI) * (1 + r + gap), r })) : [];
+      for (const a of placed) for (const b of placed) {
+        if (a === b) continue;
+        const ra = a.r + r + gap; const rb = b.r + r + gap; const dx = b.x - a.x; const dy = b.y - a.y; const d = Math.hypot(dx, dy);
+        if (d > ra + rb) continue;
+        const l = (ra * ra - rb * rb + d * d) / (2 * d); const c = Math.sqrt(Math.max(0, ra * ra - l * l));
+        spots.push({ x: a.x + (l * dx - c * dy) / d, y: a.y + (l * dy + c * dx) / d, r });
+      }
+      const far = (s) => Math.hypot(s.x / aspect, s.y);
+      best = spots.filter((s) => placed.every((p) => Math.hypot(s.x - p.x, s.y - p.y) >= s.r + p.r + gap - 1e-6)).sort((a, b) => far(a) - far(b))[0];
+      if (!best) continue;
+    }
+    placed.push({ ...best, it });
+  }
+  const x0 = Math.min(...placed.map((p) => p.x - p.r)); const x1 = Math.max(...placed.map((p) => p.x + p.r));
+  const y0 = Math.min(...placed.map((p) => p.y - p.r)); const y1 = Math.max(...placed.map((p) => p.y + p.r));
+  const k = Math.min((W - 20) / (x1 - x0), (H - 20) / (y1 - y0), 110);
+  placed.forEach((p, i) => {
+    const size = p.r * k * 2; const short = p.it.host.split('.').slice(-2).join('.');
+    field.append(h('div', { className: 'bubble', title: `${p.it.host}: ${fmt(p.it.count)} blocked`, 'data-host': p.it.host, style: { '--i': i, width: size + 'px', height: size + 'px', left: W / 2 + (p.x - (x0 + x1) / 2) * k + 'px', top: H / 2 + (p.y - (y0 + y1) / 2) * k + 'px' } },
+      size > 74 && h('b', {}, short), size > 50 && h('span', { className: 'num small' }, fmt(p.it.count))));
+  });
+}
+
 // ---- frame ----
 let shownKey = '';
 const keyOf = () => (page === 'protection' ? 'protection' + S.config.setupDone : page === 'log' ? 'log' : page + JSON.stringify([S.config, S.status.lists, S.status.busy, S.status.rules, S.startup, S.hasPassword, page === 'safety' && S.stats.total.threats]));
 function render(move) {
+  document.body.classList.toggle('resting', !!S.config.setupDone && !S.config.enabled);
   const key = keyOf();
   if (!move && key === shownKey) { live.stats && live.stats(); return; }
   // Never redraw under someone who is typing.
@@ -284,15 +379,34 @@ function go(to) {
   page = to;
   const i = PAGES.findIndex((p) => p[0] === to);
   $('#rail').querySelectorAll('button').forEach((b, j) => (i === j ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+  [...$('#backdrops').children].forEach((d, k) => d.classList.toggle('on', i === k));
+  place();
   render(true);
 }
-for (const [id, name] of PAGES) {
+const marker = h('div', { id: 'marker', 'aria-hidden': true }); $('#rail').prepend(marker);
+const place = () => { const b = $('#rail [aria-current]'); if (b) marker.style.transform = `translateY(${b.offsetTop}px)`; };
+addEventListener('resize', place);
+for (const [id, name, c] of PAGES) {
+  $('#backdrops').append(h('div', { style: { '--glow': c.glow, '--warm': c.warm, '--top': c.top, '--bottom': c.bottom } }));
   const b = h('button', { onclick: () => go(id) }, icon(id), name);
   $('#rail').append(b);
 }
 document.addEventListener('input', (e) => { if (e.target.matches('textarea, input[type=text], input[type=number]')) e.target.dirty = true; });
 document.addEventListener('change', (e) => { e.target.dirty = false; });
 for (const b of document.querySelectorAll('[data-win]')) b.onclick = () => window.still.window({ action: b.dataset.win });
+
+// a small, faint light that follows the pointer
+let gx = 0; let gy = 0; let tx = 0; let ty = 0; let running = false;
+const glide = () => { gx += (tx - gx) * .16; gy += (ty - gy) * .16; $('#glow').style.transform = `translate(${gx}px,${gy}px)`; running = Math.abs(tx - gx) + Math.abs(ty - gy) > .5; if (running) requestAnimationFrame(glide); };
+addEventListener('pointermove', (e) => {
+  if ($('#glow').style.opacity !== '1') { gx = e.clientX; gy = e.clientY; $('#glow').style.opacity = 1; }
+  tx = e.clientX; ty = e.clientY; if (!running) { running = true; requestAnimationFrame(glide); }
+  const card = e.target.closest?.('.card'); if (!card) return;
+  const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width; const y = (e.clientY - r.top) / r.height;
+  for (const [k, v] of [['--x', x * 100 + '%'], ['--y', y * 100 + '%'], ['--tx', (x - .5) * 2], ['--ty', (.5 - y) * 2]]) card.style.setProperty(k, v);
+});
+document.addEventListener('pointerout', (e) => { const c = e.target.closest?.('.tilt'); if (c && !c.contains(e.relatedTarget)) { c.style.setProperty('--tx', 0); c.style.setProperty('--ty', 0); } });
+document.documentElement.addEventListener('pointerleave', () => { $('#glow').style.opacity = 0; });
 
 window.still.onState((s) => { S = s; render(); });
 window.still.onStats((s) => { if (S) { S.stats = s; live.stats && live.stats(); } });

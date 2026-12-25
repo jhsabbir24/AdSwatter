@@ -134,7 +134,7 @@ function createStep(core) {
         }
         if (!allowed) {
           raw = this.cleanResponse(raw, { headers, isDoc });
-          if (isDoc && status !== 204 && status !== 304 && req.method !== 'HEAD') stages = this.rewritePage(raw, { url, type, source, cfg });
+          if (isDoc && status !== 204 && status !== 304 && req.method !== 'HEAD') stages = this.rewritePage(raw, { url, type, source, cfg, ua: headers['user-agent'] });
         }
         writeHead(res, status, message, raw);
         if (res.flushHeaders) res.flushHeaders();
@@ -192,7 +192,7 @@ function createStep(core) {
     }
 
     // Changes the headers in place and returns the streams the page must go through.
-    rewritePage(raw, { url, type, source, cfg }) {
+    rewritePage(raw, { url, type, source, cfg, ua }) {
       const contentType = first(raw, 'content-type') || '';
       if (!/^text\/html/i.test(contentType) || /utf-16/i.test(contentType)) return [];
       if (/attachment/i.test(first(raw, 'content-disposition') || '')) return [];
@@ -217,7 +217,7 @@ function createStep(core) {
         if (meta.match.some((p) => R.matchesPattern(p, url.href)) && !meta.exclude.some((p) => R.matchesPattern(p, url.href))) later.push(s.code);
       }
       const secret = core.secretPath + 'page';
-      scripts.push(core.clientScript({ path: secret, cosmetic, extended }));
+      scripts.push(core.clientScript({ path: secret, cosmetic, extended, button: type === 'main_frame' ? this.button(url, ua) : undefined }));
 
       const nonce = crypto.randomBytes(16).toString('hex');
       const csp = cosmetic ? engine.getCSPDirectives(core.filters.request({ url: url.href, sourceUrl: source, type })) : undefined;
@@ -232,6 +232,13 @@ function createStep(core) {
       const stages = [new HtmlInjector(headMarkup({ nonce: nonced ? nonce : '', styles, scripts, later }), htmlFilters)];
       if (unpack) stages.unshift(unpack);
       return stages;
+    }
+
+    button(url, ua) {
+      const cfg = core.config;
+      if (!cfg.pageButton || R.listed(cfg.buttonHidden, url.hostname)) return undefined;
+      const fixed = !cfg.adBlocking ? 'The ad blocker is off in AdSwatter.' : cfg.adBrowsers.includes(R.browserOf(ua || '')) ? 'AdSwatter shows the ads of every site in this browser.' : '';
+      return { site: R.siteOf(url.hostname), shown: !cfg.adBlocking || R.wantsAds(cfg, url.href, ua), fixed, token: core.buttonToken(url.hostname) };
     }
 
     // Answers our own script inside the page.
@@ -251,6 +258,20 @@ function createStep(core) {
       if (msg.type === 'hide' && typeof msg.selector === 'string' && msg.selector.length < 500 && !/[\n\r{}]/.test(msg.selector)) {
         core.emit('hide', { rule: `${host}##${msg.selector}` });
         return reply(200, '{}', { 'content-type': 'application/json' });
+      }
+      const json = (o) => reply(200, JSON.stringify(o), { 'content-type': 'application/json' });
+      if (msg.type === 'count') {
+        const since = Number(msg.since) || 0; const site = R.siteOf(host);
+        return json({ count: core.blocks.filter((b) => b.site === site && b.time >= since).length });
+      }
+      if (msg.type === 'ads' || msg.type === 'nobutton') {
+        if (typeof msg.token !== 'string' || core.buttons.get(msg.token) !== host) return reply(403, '');
+        const site = R.siteOf(host); const page = `${url.origin}/`; const ua = req.headers['user-agent'];
+        core.emit('button', msg.type === 'ads' ? { site, show: !!msg.show, search: R.isSearchPage(page) } : { site, hide: true });
+        // The window's process saves it, or refuses when there is a password.
+        const saved = () => (msg.type === 'ads' ? R.wantsAds(core.config, page, ua) === !!msg.show : R.listed(core.config.buttonHidden, host));
+        for (let i = 0; i < 40 && !saved(); i++) await new Promise((r) => setTimeout(r, 50));
+        return json({ ok: saved() });
       }
       if (msg.type !== 'dom' || !core.filters.engine) return reply(400, '');
       const strings = (a) => (Array.isArray(a) ? a.filter((s) => typeof s === 'string').slice(0, 5000) : []);

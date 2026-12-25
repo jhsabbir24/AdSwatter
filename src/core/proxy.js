@@ -33,13 +33,26 @@ class Core extends EventEmitter {
     this.client = fs.readFileSync(path.join(__dirname, 'client.bundle.js'), 'utf8');
     this.threatPasses = new Set();
     this.tokens = new Map();
+    this.buttons = new Map();
+    this.blocks = [];
     this.adFrames = new Map(); // ad windows inside pages where the person wants ads, and when they opened
     this.pinned = new Set(); // sites whose client refused our certificate
     this.sockets = new Set();
   }
 
   clientScript(cfg) { return this.client.replace('__CFG__', () => JSON.stringify(cfg)); }
-  record(entry) { this.emit('request', { time: Date.now(), ...entry }); }
+  record(entry) {
+    const e = { time: Date.now(), ...entry };
+    if (e.action === 'blocked') { this.blocks.push({ time: e.time, site: R.siteOf(e.site) }); if (this.blocks.length > 3000) this.blocks.splice(0, 1000); }
+    this.emit('request', e);
+  }
+  // Belongs to one opened page: with it, that page's button may change the ads of its own site.
+  buttonToken(host) {
+    const t = crypto.randomBytes(16).toString('hex');
+    this.buttons.set(t, host);
+    if (this.buttons.size > 500) this.buttons.delete(this.buttons.keys().next().value);
+    return t;
+  }
   passToken(host) {
     const t = crypto.randomBytes(12).toString('hex');
     this.tokens.set(t, host);

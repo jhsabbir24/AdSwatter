@@ -115,6 +115,24 @@ async function browse(channel, urls) {
     assert.ok(edge.ads === 0 && edge.adServers > 0, 'by browser');
     assert.ok(chrome.ads > 0 && chrome.adServers === 0, 'not in the other browser');
   });
+  await step('the button on a page shows and hides its ads', async () => {
+    const b = await chromium.launch({ channel: 'chrome', headless: false }); const notes = [];
+    try {
+      // The second and third are strict about scripts and styles. None of them is signed in.
+      for (const u of ['https://www.thedailystar.net/', 'https://www.facebook.com/', 'https://github.com/', 'https://www.youtube.com/']) {
+        const p = await b.newPage({ viewport: { width: 1280, height: 900 } }); const name = new URL(u).hostname; const site = name.replace('www.', '');
+        await p.goto(u, { waitUntil: 'domcontentloaded', timeout: 45000 }); await wait(5000);
+        for (const want of [[site], []]) {
+          await p.mouse.click(1265, 783); await wait(1500);
+          await p.screenshot({ path: `results/button-${name}-${want.length ? 'before' : 'after'}.png` });
+          await Promise.all([p.waitForEvent('load', { timeout: 60000 }).catch(() => {}), p.mouse.click(1170, 668)]); await wait(5000);
+          assert.deepEqual((await still('get')).value.config.adSites, want, `${u} ${want.length ? 'on' : 'off'}`);
+        }
+        notes.push(name); await p.close();
+      }
+    } finally { await still('change', { patch: { adSites: [] } }); await b.close(); }
+    return notes.join(', ');
+  });
   await step('a bad certificate still gives the browser warning', async () => {
     const b = await chromium.launch({ channel: 'chrome', headless: false });
     const plain = await chromium.launch({ channel: 'chrome', headless: false, args: ['--no-proxy-server'] });
