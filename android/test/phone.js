@@ -18,7 +18,7 @@ async function step(name, f) {
   catch (e) { bad++; console.log(`FAIL ${name}: ${e.message}`); shot('fail-' + bad); }
 }
 // What is on the screen, and tapping it by its words.
-const screen = () => { sh('uiautomator dump /sdcard/ui.xml'); return sh('cat /sdcard/ui.xml'); };
+const screen = () => { sh('rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml'); return sh('cat /sdcard/ui.xml'); };
 const find = (xml, re) => { for (const m of xml.matchAll(/<node [^>]*>/g)) { const t = (/ text="([^"]*)"/.exec(m[0]) || [])[1] || ''; const d = (/content-desc="([^"]*)"/.exec(m[0]) || [])[1] || ''; if (re.test(t) || re.test(d)) { const b = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(m[0]); return [(+b[1] + +b[3]) / 2, (+b[2] + +b[4]) / 2]; } } return null; };
 const tap = async (re, ms = 20000) => { const at = await until(() => find(screen(), re), ms); assert.ok(at, 'not on the screen: ' + re); sh(`input tap ${at[0] | 0} ${at[1] | 0}`); };
 
@@ -39,6 +39,11 @@ async function debug(name, pick) {
 let app;
 const pid = (p = APP) => sh(`pidof ${p}`).trim();
 const openApp = async () => { sh(`am start -W -n ${APP}/.MainActivity`); app?.close(); app = await debug('webview_devtools_remote_' + pid(), (t) => /adswatter/.test(t.url)); await until(() => app.js('!!S')); };
+// Taps something in the app's own window with a real finger, after asking the page where it is.
+const press = async (selector) => {
+  const at = await until(() => app.js(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e||e.disabled)return null;const r=e.getBoundingClientRect();return [(r.left+r.width/2)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio]})()`), 20000);
+  assert.ok(at, 'not in the app: ' + selector); sh(`input tap ${at[0] | 0} ${at[1] | 0}`);
+};
 const S = () => app.js('call("get").then((s)=>s)');
 const running = async () => { const s = await S(); return s.status.on && s.status.ready && s; };
 const address = (host) => (/PING [^ ]+ \(([^)]+)\)/.exec(sh(`ping -c 1 -W 3 ${host}`)) || [])[1] || '';
@@ -60,16 +65,17 @@ async function visit(url, name, ms = 6000) {
 
 (async () => {
   run('root'); await wait(2500); run('wait-for-device');
-  sh('settings put global window_animation_scale 1; settings put secure show_first_crash_dialog 0; settings put global verifier_verify_adb_installs 0');
+  sh('settings put global hide_error_dialogs 1; svc power stayon true; settings put global verifier_verify_adb_installs 0');
   sh('am set-debug-app --persistent com.android.chrome');
   sh("echo 'chrome --disable-fre --no-default-browser-check --no-first-run --disable-notifications' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line");
   console.log('Android', sh('getprop ro.build.version.release').trim(), 'Chrome', (/versionName=(\S+)/.exec(sh('dumpsys package com.android.chrome')) || [])[1]);
+  // A phone in the cloud is busy for a while after its first start.
+  await until(() => parseFloat(sh('cat /proc/loadavg')) < 3, 150000, 5000);
   await step('before: ad servers can be reached', async () => { const a = await until(() => address('doubleclick.net'), 60000); assert.ok(a && !/^0\./.test(a), 'got ' + a); return a; });
 
   await step('installs and opens', async () => { const r = run('install', '-r', '-g', apk); assert.match(r, /Success/); await openApp(); await wait(1500); shot('01-first'); const s = await S(); assert.equal(s.config.enabled, false); });
   await step('turns on after Android asks', async () => {
-    await tap(/^Protection$/); // the shield
-    await wait(2500); shot('02-question');
+    await press('#shield'); await wait(3500); shot('02-question');
     await tap(/^(OK|Allow)$/i);
     const s = await until(running, 60000); assert.ok(s, JSON.stringify((await S()).status)); await wait(2500); shot('03-on');
     return `${s.status.rules} rules`;
@@ -84,7 +90,7 @@ async function visit(url, name, ms = 6000) {
 
   await step('makes its certificate and saves it', async () => {
     await openApp(); await app.js('go("web")'); await wait(900); shot('05-web');
-    await tap(/^Save certificate$/);
+    await press('.steps .pill.main');
     assert.ok(await until(async () => (await S()).status.certificate, 60000), 'no certificate');
     const f = await until(() => { const l = sh('ls -l /sdcard/Download/'); return /AdSwatter certificate\.crt/.test(l) && l; }); assert.ok(f, sh('ls /sdcard/Download'));
     assert.match(sh('cat "/sdcard/Download/AdSwatter certificate.crt"'), /BEGIN CERTIFICATE/); assert.doesNotMatch(sh('cat "/sdcard/Download/AdSwatter certificate.crt"'), /PRIVATE/);
@@ -96,7 +102,7 @@ async function visit(url, name, ms = 6000) {
     const steps = [/^(More security( (&amp;|and|&) privacy| settings)?|Advanced settings)$/i, /^Encryption (&amp;|and|&) credentials$/i, /^Install a certificate/i, /^CA certificate$/i, /^Install anyway$/i];
     for (const s of steps) {
       let at = null;
-      for (let i = 0; i < 6 && !at; i++) { at = find(screen(), s); if (!at) { if (s === steps[0] && find(screen(), steps[1])) break; sh('input swipe 500 1700 500 700 300'); await wait(900); } }
+      for (let i = 0; i < 8 && !at; i++) { at = find(screen(), s); if (!at) { if (s === steps[0] && find(screen(), steps[1])) break; sh('input swipe 500 1700 500 700 300'); await wait(900); } }
       if (at) { sh(`input tap ${at[0] | 0} ${at[1] | 0}`); await wait(1800); } else if (s !== steps[0]) throw new Error('not found: ' + s);
     }
     shot('08-pick'); let at = find(screen(), /^AdSwatter certificate/);
@@ -117,9 +123,10 @@ async function visit(url, name, ms = 6000) {
     await app.js('go("protection")'); await wait(1500); shot('10-both');
     return `${s.status.rules} rules`;
   });
+  await step('youtube.com', async () => JSON.stringify(await visit('https://m.youtube.com/', '10-youtube', 8000)));
   sh('am force-stop com.android.chrome');
   const sitesOpened = {};
-  for (const [u, n] of [['https://www.bbc.com/news', 'bbc'], ['https://www.dailymail.co.uk/home/index.html', 'dailymail'], ['https://timesofindia.indiatimes.com/', 'toi'], ['https://www.speedtest.net/', 'speedtest'], ['https://en.wikipedia.org/wiki/Android', 'wikipedia']]) {
+  for (const [u, n] of [['https://www.bbc.com/news', 'bbc'], ['https://www.prothomalo.com/', 'prothomalo'], ['https://timesofindia.indiatimes.com/', 'toi'], ['https://www.speedtest.net/', 'speedtest'], ['https://en.wikipedia.org/wiki/Android', 'wikipedia']]) {
     await step('cleans ' + u, async () => { const i = await visit(u, '11-' + n); sitesOpened[n] = i; assert.ok(i.cleaned, 'not cleaned ' + JSON.stringify(i)); assert.ok(i.text > 300, JSON.stringify(i)); assert.equal(i.ads, 0, JSON.stringify(i)); return JSON.stringify(i); });
   }
   await step('leaves banks and sign-in pages alone', async () => { const i = await visit('https://www.paypal.com/', '12-paypal', 3000); assert.equal(i.cleaned, false, JSON.stringify(i)); return JSON.stringify(i); });
@@ -161,7 +168,7 @@ async function visit(url, name, ms = 6000) {
     assert.ok(await until(() => pid(APP + ':filter'), 60000, 2000), 'no page filter');
   });
   await step('survives an update', async () => { assert.match(run('install', '-r', '-g', apk), /Success/); assert.ok(await until(() => pid() && isBlocked('app-measurement.com'), 60000, 2000), 'does not block'); });
-  await step('turns off', async () => { await openApp(); await wait(1500); await tap(/^Protection$/); await wait(2500); shot('18-off'); assert.equal(isBlocked('doubleclick.net'), false); assert.equal((await S()).config.enabled, false); });
+  await step('turns off', async () => { await openApp(); await wait(1500); await press('#shield'); await wait(2500); shot('18-off'); assert.equal(isBlocked('doubleclick.net'), false); assert.equal((await S()).config.enabled, false); });
   const log = sh('logcat -d -s AdSwatter AndroidRuntime:E'); fs.writeFileSync(path.join(out, 'log.txt'), log);
   const crash = /FATAL EXCEPTION[\s\S]{0,900}app\.adswatter[\s\S]{0,900}/.exec(log); if (crash) { bad++; console.log('FAIL crash: ' + crash[0]); }
   console.log(bad ? `${bad} failed` : 'All passed');

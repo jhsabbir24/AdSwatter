@@ -74,12 +74,11 @@ jobs:
       - name: Use the app like a person would
         run: |
           set -o pipefail
-          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH" TOKEN='${{ github.token }}'
           mkdir -p results/${{ matrix.api }}
+          (while sleep 45; do android/scripts/keep.sh ${{ matrix.api }}; done) > /dev/null 2>&1 &
           node android/test/phone.js test.apk results/${{ matrix.api }} 2>&1 | tee results/${{ matrix.api }}/output.txt
       - name: Keep the pictures
         if: always()
-        run: |
-          mkdir -p results && cd results && git init -q -b "android-results-${{ matrix.api }}" && git add -A
-          git -c user.name=ci -c user.email=ci@localhost commit -qm "Results of ${GITHUB_SHA}" --allow-empty
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" "android-results-${{ matrix.api }}"
+        run: android/scripts/keep.sh ${{ matrix.api }}
+        env: { TOKEN: '${{ github.token }}' }

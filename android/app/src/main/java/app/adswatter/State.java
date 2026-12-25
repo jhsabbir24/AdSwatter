@@ -52,6 +52,7 @@ class State implements FilterLink.Listener {
     private static final long HOUR = 3600000;
     private static final List<String> FAMILY = Arrays.asList("parental", "safeSearch", "blockPrograms", "parentalBlock", "parentalAllow");
     private static final List<String> SITES = Arrays.asList("allowedSites", "adSites", "buttonHidden", "excludedHosts", "parentalBlock", "parentalAllow");
+    private static final List<String> ANSWERS = Arrays.asList("adApps", "adBlocking", "tracking", "browsingSecurity", "otherPrograms", "allowedSites", "parentalBlock", "parentalAllow");
     private static final List<String> NEW_LISTS = Arrays.asList("lists", "customLists", "rules", "parental");
 
     final Context context;
@@ -345,8 +346,10 @@ class State implements FilterLink.Listener {
             } catch (IOException e) { log("read " + e); }
         }
         d.ads.done(); d.allow.done(); d.trackers.done(); d.threats.done(); d.adult.done();
+        boolean first = !ready;
         ready = d.ads.size() > 0 || !hasLists() && d.threats.size() > 0;
         setRule(d);
+        if (first && ready) forget();
         push();
     }
     /** Takes the lists from `d` and the switches from the settings. */
@@ -365,6 +368,9 @@ class State implements FilterLink.Listener {
         d.ads = o.ads; d.allow = o.allow; d.trackers = o.trackers; d.threats = o.threats; d.adult = o.adult;
         setRule(d);
     }
+
+    /** Android remembers answers for a while. A new connection starts without them, so that a change works at once. */
+    private void forget() { GuardService g = guard; if (g != null && enabled()) g.connect(); }
 
     /** Null when the name is fine, otherwise the reason to block it. */
     String decide(String host) {
@@ -492,11 +498,11 @@ class State implements FilterLink.Listener {
         switches();
         if (test.has("enabled")) turn(test.getBoolean("enabled"));
         GuardService g = guard;
-        if (patch.has("adApps") && g != null) g.connect();
+        if (g != null && enabled() && !Collections.disjoint(keys(patch), ANSWERS)) g.connect();
         boolean lists = !Collections.disjoint(keys(patch), NEW_LISTS);
         push();
         work.execute(() -> {
-            if (lists && enabled()) { download(24 * HOUR); readLists(); }
+            if (lists && enabled()) { download(24 * HOUR); readLists(); forget(); }
             if (patch.has("filterHttps")) { restarts = 0; syncFilter(); }
             tellFilter();
         });

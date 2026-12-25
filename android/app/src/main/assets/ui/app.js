@@ -271,7 +271,7 @@ const VIEWS = {
       change({ rules: [...rest, can ? own : `||${e.host}^`].join('\n') }).then(() => toast(`${e.host} is ${can ? 'allowed' : 'blocked'} from now on. You can undo this in Ad blocker, My rules.`));
     };
     // The list stands still while someone reads further down.
-    const load = async () => { const more = await call('recent', { after }); if (!more.length) return; entries = [...entries, ...more].slice(-1000); after = entries.at(-1).id; if (Date.now() > hold && list.getBoundingClientRect().top > -40) draw(); };
+    const load = async () => { const more = await call('recent', { after }); if (!more.length) return; entries = [...entries, ...more].slice(-1000); after = entries[entries.length - 1].id; if (Date.now() > hold && list.getBoundingClientRect().top > -40) draw(); };
     list.addEventListener('pointerdown', () => { hold = Date.now() + 1500; });
     const bars = h('div', { className: 'bars' }); const field = h('div', { id: 'bubbles' }); let gathered = null; const since = h('p', { className: 'soft small' });
     live.stats = () => {
@@ -430,7 +430,7 @@ const marker = h('div', { id: 'marker', 'aria-hidden': true }); $('#rail').appen
 const place = () => { const b = $('#rail [aria-current]'); if (b) { marker.style.width = b.offsetWidth + 'px'; marker.style.transform = `translateX(${b.offsetLeft}px)`; } };
 addEventListener('resize', place);
 for (const [id, c] of Object.entries(PAGES)) {
-  $('#backdrops').append(h('div', { 'data-of': id, style: { '--glow': c.glow, '--warm': c.warm, '--from': c.top, '--to': c.bottom } }));
+  $('#backdrops').append(h('div', { 'data-of': id, style: { '--glow': c.glow + 'bf', '--warm': c.warm + 'a6', '--from': c.top, '--to': c.bottom } }));
   if (c.tab) $('#rail').append(h('button', { 'data-to': id, onclick: () => go(id) }, icon(id), c.tab));
 }
 const typed = (e) => e.matches?.('textarea, input:not([type=checkbox])');
