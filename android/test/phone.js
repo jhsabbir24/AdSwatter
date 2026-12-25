@@ -30,7 +30,7 @@ async function debug(name, pick) {
   run('forward', `tcp:${port}`, 'localabstract:' + name);
   let seen = 'nothing';
   const list = await until(async () => { const l = await (await fetch(`http://127.0.0.1:${port}/json`, { signal: AbortSignal.timeout(10000) })).json().catch((e) => { seen = String(e); throw e; }); seen = l.map((t) => t.type + ' ' + t.url.slice(0, 60)).join(', '); return l.some(pick) && l; }, 100000);
-  assert.ok(list, `no debugging port ${name}: ${seen}`);
+  assert.ok(list, `no debugging port ${name}: ${seen} ${sh('top -b -n 1 -m 5 -q -o %CPU,RSS,ARGS').trim().split('\n').map((l) => l.trim().slice(0, 70)).join(' / ')}`);
   const ws = new WebSocket(list.find(pick).webSocketDebuggerUrl);
   await new Promise((r, j) => { ws.onopen = r; ws.onerror = () => j(new Error('debugging port closed')); });
   const waiting = new Map(); let id = 1;
