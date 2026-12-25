@@ -1,9 +1,10 @@
-x() { echo "\$ $*"; "$@"; echo "[exit $?]"; }
+T() { perl -e 'alarm 20; exec @ARGV' "$@"; }
+x() { echo "$(date +%T) \$ $*"; T "$@" </dev/null; echo "[exit $?]"; }
 sw_vers; uname -m; id | cut -c1-200; ls /Applications | tr '\n' ' '
 x networksetup -listallnetworkservices
 S=$(networksetup -listallnetworkservices | sed 1d | grep -v '^\*' | head -1)
 x networksetup -getautoproxyurl "$S"
-python3 - <<'P' &
+cat > /tmp/p.py <<'P'
 import http.server,socketserver
 class H(http.server.BaseHTTPRequestHandler):
   def do_GET(s):
@@ -18,6 +19,7 @@ socketserver.ThreadingMixIn.daemon_threads=True
 class T(socketserver.ThreadingMixIn,http.server.HTTPServer): pass
 T(('127.0.0.1',18450),H).serve_forever()
 P
+python3 /tmp/p.py > /tmp/proxy.log 2>&1 &
 sleep 2
 x networksetup -setautoproxyurl "$S" http://127.0.0.1:18450/proxy.pac
 x networksetup -getautoproxyurl "$S"
@@ -30,10 +32,11 @@ x networksetup -setautoproxyurl "$S" http://127.0.0.1:18450/proxy.pac
 x security authorizationdb read system.preferences.network
 echo == browsers
 curl -s -o /dev/null https://example.com -w 'curl %{http_code}\n'
-open -a Safari https://example.com/safari; sleep 12
-open -a "Google Chrome" --args --no-first-run https://example.org/chrome; sleep 10
-swift -e 'import Foundation; let s=DispatchSemaphore(value:0); URLSession.shared.dataTask(with: URL(string:"https://example.net/")!){_,r,e in print("urlsession",r as Any,e as Any); s.signal()}.resume(); s.wait()'
+date +%T; T open -a Safari https://example.com/safari; sleep 12
+date +%T; T open -a "Google Chrome" --args --no-first-run https://example.org/chrome; sleep 10
+date +%T; T swift -e 'import Foundation; let s=DispatchSemaphore(value:0); URLSession.shared.dataTask(with: URL(string:"https://example.net/")!){_,r,e in print("urlsession",r as Any,e as Any); s.signal()}.resume(); s.wait()'
 networksetup -setautoproxystate "$S" off
+screencapture -x /tmp/a.png; sort /tmp/proxy.log | uniq -c | cut -c1-330 | head -60
 echo == cert
 openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/k.pem -out /tmp/c.pem -days 100 -subj "/CN=Probe CA" -addext basicConstraints=critical,CA:TRUE 2>/dev/null
 x security login-keychain
@@ -50,7 +53,9 @@ x security remove-trusted-cert /tmp/c.pem
 x security delete-certificate -Z $SHA "$KC"
 x security trust-settings-export /tmp/t.plist; head -c 1500 /tmp/t.plist
 echo == keychain secret
-printf 'add-generic-password -U -a AdSwatter -s "AdSwatter test" -w "abc123=="\n' | security -i; echo "[exit $?]"
+date +%T; printf 'add-generic-password -U -a AdSwatter -s "AdSwatter test" -w "abc123=="\n' | security -i; echo "[exit $?]"
 x security find-generic-password -a AdSwatter -s "AdSwatter test" -w
 x security delete-generic-password -a AdSwatter -s "AdSwatter test"
 echo == system roots; security find-certificate -a /Library/Keychains/System.keychain | grep '"labl"'
+
+kill %1; pkill Safari; pkill 'Google Chrome'; exit 0
