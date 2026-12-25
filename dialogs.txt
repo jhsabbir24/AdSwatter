@@ -1,0 +1,44 @@
+12:04:27 Security Warning | &Yes | &No |  | You are about to install a certificate from a certification authority (CA) claiming to represent:
+
+AdSwatter Personal Certificate
+
+Windows cannot validate that the certificate is actually from "AdSwatter Personal Certificate". You should confirm its origin by contacting "AdSwatter Personal Certificate". The following number will assist you in this process:
+
+Thumbprint (sha1): 295DE660 4E3D2C4B C308421A 71CFC332 6981D119
+
+Warning:
+If you install this root certificate, Windows will automatically trust any certificate issued by this CA. Installing a certificate with an unconfirmed thumbprint is a security risk. If you click "Yes" you acknowledge this risk.
+
+Do you want to install this certificate?
+
+12:16:36 Root Certificate Store | &Yes | &No |  | Do you want to DELETE the following certificate from the Root Store?
+
+Subject : AdSwatter Personal Certificate, AdSwatter (made on this computer), XX
+Issuer : Self Issued
+Time Validity : Thursday, December 24, 2026 through Thursday, December 25, 2036
+Serial Number : 0ACCD991 D75B0C48 03B82567 E8B832A8 B9
+Thumbprint (sha1) : 295DE660 4E3D2C4B C308421A 71CFC332 6981D119
+Thumbprint (md5) : DD2F34A5 CCA171CF 892B462A 99160BB1
+
+12:16:46 Security Warning | &Yes | &No |  | You are about to install a certificate from a certification authority (CA) claiming to represent:
+
+AdSwatter Personal Certificate
+
+Windows cannot validate that the certificate is actually from "AdSwatter Personal Certificate". You should confirm its origin by contacting "AdSwatter Personal Certificate". The following number will assist you in this process:
+
+Thumbprint (sha1): AC981428 2054CFFF 74B7C02A F9C8C253 6357793E
+
+Warning:
+If you install this root certificate, Windows will automatically trust any certificate issued by this CA. Installing a certificate with an unconfirmed thumbprint is a security risk. If you click "Yes" you acknowledge this risk.
+
+Do you want to install this certificate?
+
+12:16:51 Root Certificate Store | &Yes | &No |  | Do you want to DELETE the following certificate from the Root Store?
+
+Subject : AdSwatter Personal Certificate, AdSwatter (made on this computer), XX
+Issuer : Self Issued
+Time Validity : Thursday, December 24, 2026 through Thursday, December 25, 2036
+Serial Number : 0A4ED36A 64EB4D4C 12A548AF 7984079E 59
+Thumbprint (sha1) : AC981428 2054CFFF 74B7C02A F9C8C253 6357793E
+Thumbprint (md5) : C4726A07 98A6EA26 BD66D0F1 624BC810
+
