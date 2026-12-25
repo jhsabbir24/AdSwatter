@@ -167,7 +167,7 @@ async function visit(url, name, ms = 6000) {
   await step('an app that is left alone sees its ads', async () => {
     assert.ok(isBlocked('doubleclick.net')); await openApp(); const all = await app.js('call("apps")'); assert.ok(all.length > 3, 'apps ' + all.length);
     await app.js('change({adApps:["com.android.chrome"]})'); await wait(1500);
-    const v = sh('dumpsys connectivity').match(/Uids: <\{[^}]*\}>/g); await app.js('go("apps")'); await wait(1500); shot('14-apps'); await app.js('change({adApps:[]})'); return all.length + ' apps, ' + String(v && v.slice(-1));
+    const v = sh('dumpsys connectivity').match(/Uids: <\{[^}]*\}>/g); await app.js('go("apps")'); await wait(1500); const icons = await until(() => app.js('[...document.querySelectorAll(".row img")].filter((i) => i.naturalWidth > 0).length'), 10000); shot('14-apps'); await app.js('change({adApps:[]})'); assert.ok(icons, 'no icons: ' + await app.js('fetch(document.querySelector(".row img").src).then((r) => r.status + " " + r.headers.get("content-type"), String)')); return all.length + ' apps, ' + String(v && v.slice(-1));
   });
   await step('keeps blocking when the app is closed', async () => {
     app.close(); sh('input keyevent KEYCODE_HOME'); await wait(500);
