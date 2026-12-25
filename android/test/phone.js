@@ -85,6 +85,7 @@ async function visit(url, name, ms = 6000) {
     await wait(800); shot('06-saved');
   });
   await step('turns on after Android asks', async () => {
+    await openApp(); await app.js('go("protection")'); await wait(900);
     await press('#shield'); await wait(3500); shot('02-question');
     await tap(/^(OK|Allow)$/i);
     const s = await until(running, 60000); assert.ok(s, JSON.stringify((await S()).status)); await wait(2500); shot('03-on');
