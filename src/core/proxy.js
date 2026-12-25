@@ -23,8 +23,9 @@ const PRIVATE = /^(localhost|.*\.local|.*\.localhost|(10|127)(\.\d+){3}|(192\.16
 const isBrowser = (ua) => /^Mozilla\/5\.0/.test(ua || '') && /(Chrome|Firefox|Safari|Edg)\//.test(ua) && !/Electron\/|\b(Slack|Teams|Discord|Code|Postman|Claude)\//.test(ua);
 
 class Core extends EventEmitter {
-  constructor({ dir, config, ca, extraCAs = [] }) {
+  constructor({ dir, config, ca, extraCAs = [], isSafari = null }) {
     super();
+    this.isSafari = isSafari; // only on a Mac
     this.config = config;
     this.ca = ca;
     this.extraCAs = extraCAs;
@@ -169,6 +170,13 @@ class Core extends EventEmitter {
     return cfg.filterHttps && !allowed && isBrowser(ua) && (port === 443 || port === 80) && !this.pinned.has(host) && !R.listed(cfg.excludedHosts, host);
   }
 
+  // On a Mac, Safari leaves its name out here.
+  agentOf(req, socket) {
+    const ua = req.headers['user-agent'];
+    if (ua || !this.isSafari) return ua;
+    try { return this.isSafari(socket.remotePort, this.port) ? 'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 (KHTML, like Gecko) Safari/605.1.15' : ua; } catch (e) { this.emit('log', 'caller ' + e.message); return ua; }
+  }
+
   onConnect(req, socket, head) {
     socket.on('error', () => socket.destroy());
     const m = /^\[?([^\]]+?)\]?:(\d+)$/.exec(req.url);
@@ -176,7 +184,7 @@ class Core extends EventEmitter {
     const host = m[1].toLowerCase();
     const port = +m[2];
     if (PRIVATE.test(host)) return socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
-    const what = this.decide(host, port, req.headers['user-agent']);
+    const what = this.decide(host, port, this.agentOf(req, socket));
     if (what === 'filter') return this.join(socket, head, HOST, this.inner.port, `${m[1]}:${port}`);
     if (what !== 'tunnel') {
       this.record({ url: `https://${host}/`, host, site: host, type: 'connection', action: 'blocked', by: what });

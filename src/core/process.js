@@ -23,7 +23,9 @@ function rebuild(maxAge) {
 
 const actions = {
   async start({ dir, config, ca, port, extraCAs }) {
-    core = new Core({ dir, config, ca, extraCAs });
+    let isSafari = null;
+    if (process.platform === 'darwin') try { isSafari = require('../mac/caller').isSafari; } catch (e) { send('log', 'caller ' + e.message); }
+    core = new Core({ dir, config, ca, extraCAs, isSafari });
     core.on('request', (e) => queue.push(e));
     core.on('hide', (e) => send('hide', e));
     core.on('pinned', (h) => send('pinned', h));
