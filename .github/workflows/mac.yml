@@ -1,0 +1,34 @@
+name: Mac
+on:
+  push:
+    branches: [mac-test]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run dist && ls -l dist/*.dmg && shasum -a 256 dist/*.dmg
+      - name: Use the app like a person would
+        run: |
+          set -o pipefail
+          mkdir -p results
+          node test/mac/run.js dist/AdSwatter-*-mac.dmg 2>&1 | tee results/output.txt
+      - name: Keep the pictures
+        if: always()
+        run: |
+          mkdir -p results && cd results && git init -q -b mac-results && git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm "Results of ${GITHUB_SHA}" --allow-empty
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" mac-results
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/AdSwatter-*-mac.dmg
+          archive: false
+          retention-days: 90

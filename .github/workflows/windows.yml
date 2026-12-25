@@ -1,0 +1,31 @@
+name: Windows
+on:
+  push:
+    branches: [windows-test]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Use the finished installer, or build one
+        shell: bash
+        run: |
+          mkdir -p dist
+          if ls installer/part-* >/dev/null 2>&1; then cat installer/part-* > dist/setup.exe; else npm run dist && cp dist/AdSwatter-Setup-*.exe dist/setup.exe; fi
+          sha256sum dist/setup.exe
+      - run: node test/windows/run.js dist/setup.exe
+      - name: Keep the pictures
+        if: always()
+        shell: bash
+        run: |
+          cd results && git init -q -b results && git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm "Results of ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" results
