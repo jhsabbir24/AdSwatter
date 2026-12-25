@@ -69,7 +69,8 @@ class State implements FilterLink.Listener {
     private volatile int proxyPort;
     private volatile String web = "off", webError = "";
     private int restarts;
-    private boolean trusted, busy, ready, taken;
+    private boolean trusted, busy, taken;
+    private volatile boolean ready;
     private long rules, unlockedUntil;
     private String error = "";
     private final Map<String, String> failed = new TreeMap<>();
@@ -144,6 +145,7 @@ class State implements FilterLink.Listener {
     // ---- on and off ----
     boolean enabled() { return is("enabled"); }
     int proxyPort() { return proxyPort; }
+    boolean ready() { return ready; }
     List<String> excludedApps() { return list("adApps"); }
     synchronized void markOn() { put("enabled", true); save("settings.json", config); }
     private synchronized void put(String key, Object value) { try { config.put(key, value); } catch (JSONException e) { throw new IllegalArgumentException(e); } }
@@ -360,10 +362,10 @@ class State implements FilterLink.Listener {
             } catch (IOException e) { log("read " + e); }
         }
         d.ads.done(); d.allow.done(); d.trackers.done(); d.threats.done(); d.adult.done();
-        boolean first = !ready;
-        ready = d.ads.size() > 0 || lists().stream().noneMatch((l) -> l.optString("id").equals("dns") && l.optBoolean("enabled"));
         setRule(d);
-        if (first && ready) forget();
+        ready = d.ads.size() > 0 || lists().stream().noneMatch((l) -> l.optString("id").equals("dns") && l.optBoolean("enabled"));
+        GuardService g = guard; // the connection waits for the lists
+        if (ready && g != null && !g.isOpen() && enabled() && !g.connect()) error = "Android didn't open the connection. Turn protection off and on.";
         push();
     }
     /** Takes the lists from `d` and the switches from the settings. */

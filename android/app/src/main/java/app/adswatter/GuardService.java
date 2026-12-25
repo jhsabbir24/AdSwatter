@@ -37,13 +37,13 @@ import java.util.concurrent.Executors;
  */
 public class GuardService extends VpnService {
     static final String PAUSE = "pause";
-    private static final String OWN = "10.215.173.1", DNS = "10.215.173.2";
+    private static final String OWN = "10.215.173.1", DNS = "10.215.173.2", OTHER_DNS = "10.215.173.3";
     // Home networks and the phone itself never go through the filter.
     private static final List<String> LOCAL = Arrays.asList(("localhost,127.*,10.*,192.168.*,169.254.*,*.local,*.localhost,[::1]," + String.join(",", java.util.stream.IntStream.range(16, 32).mapToObj(i -> "172." + i + ".*").toArray(String[]::new))).split(","));
 
     private ExecutorService answers;
     private Tunnel tunnel;
-    private boolean paused;
+    private boolean paused, other;
     private final ConnectivityManager.NetworkCallback network = new ConnectivityManager.NetworkCallback() {
         @Override public void onLinkPropertiesChanged(Network n, LinkProperties p) {
             synchronized (GuardService.this) { if (paused == (p.getPrivateDnsServerName() != null) || !App.state.enabled()) return; connect(); }
@@ -126,8 +126,12 @@ public class GuardService extends VpnService {
         // apps would lose the internet. So this steps aside until that changes.
         paused = !s.privateDns().isEmpty();
         if (paused) { if (tunnel != null) tunnel.end(); tunnel = null; return true; }
+        // Android remembers answers. One from before the lists are read would let an ad server through for minutes.
+        if (!s.ready()) return true;
+        other = !other; // another address makes Android forget its old answers
+        String dns = other ? OTHER_DNS : DNS;
         try {
-            Builder b = new Builder().setSession("AdSwatter").addAddress(OWN, 32).addRoute(DNS, 32).addDnsServer(DNS)
+            Builder b = new Builder().setSession("AdSwatter").addAddress(OWN, 32).addRoute(dns, 32).addDnsServer(dns)
                 .allowFamily(OsConstants.AF_INET).allowFamily(OsConstants.AF_INET6).setMtu(16000).setBlocking(false).setMetered(false).setConfigureIntent(open());
             b.addDisallowedApplication(getPackageName());
             for (String app : s.excludedApps()) try { b.addDisallowedApplication(app); } catch (PackageManager.NameNotFoundException ignored) {}
