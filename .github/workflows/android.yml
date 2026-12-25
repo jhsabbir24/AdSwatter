@@ -68,7 +68,8 @@ jobs:
           echo no | "$T/avdmanager" create avd -n phone -k "$I" -d pixel_6
           printf 'hw.ramSize=4096\nhw.cpu.ncore=4\ndisk.dataPartition.size=6G\n' >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /tmp/emulator.txt 2>&1 &
-          timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          sleep 25; pgrep -f qemu-system > /dev/null || { cat /tmp/emulator.txt; df -h; ls -l /dev/kvm; exit 1; }
+          timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -60 /tmp/emulator.txt; "$ANDROID_HOME/platform-tools/adb" devices; exit 1; }
       - name: Use the app like a person would
         run: |
           set -o pipefail
