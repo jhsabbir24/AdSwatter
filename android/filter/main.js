@@ -25,6 +25,20 @@ step.createStep = (core) => class PhoneStep extends original(core) {
     if (about.isDoc) for (const h of req.rawHeaders) if (h[0].toLowerCase() === 'accept-encoding') h[1] = 'gzip, deflate, br';
   }
 };
+// Every new connection to a website reads all certificates that the phone trusts again, a few hundred of them.
+// That costs a phone much of a second, so connections with the same settings share the result.
+const tls = require('node:tls');
+const createSecureContext = tls.createSecureContext;
+const contexts = new WeakMap(); // list of certificates -> settings -> result
+tls.createSecureContext = (o = {}) => {
+  if (!Array.isArray(o.ca) || o.cert || o.key || o.pfx || o.crl) return createSecureContext(o);
+  const { ciphers, sigalgs, ecdhCurve, minVersion, maxVersion, secureOptions, secureProtocol, honorCipherOrder, dhparam, sessionIdContext, sessionTimeout, ticketKeys } = o;
+  const key = JSON.stringify([ciphers, sigalgs, ecdhCurve, minVersion, maxVersion, secureOptions, secureProtocol, honorCipherOrder, dhparam, sessionIdContext, sessionTimeout, ticketKeys]);
+  if (!contexts.has(o.ca)) contexts.set(o.ca, new Map());
+  const known = contexts.get(o.ca);
+  if (!known.has(key)) known.set(key, createSecureContext(o));
+  return known.get(key);
+};
 const { Core } = require('../../src/core/proxy');
 // Apps show web pages in a part of Chrome that calls itself "wv" and doesn't accept this phone's own
 // certificate. Firefox doesn't either. Their secure traffic is never opened.
