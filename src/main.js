@@ -250,7 +250,7 @@ const api = {
     const text = [`AdSwatter ${app.getVersion()}, Windows ${require('node:os').release()}`, `ready: ${s.ready}, rules: ${s.rules}, certificate: ${s.cert}, other blocker: ${s.other || 'none'}, error: ${s.error || 'none'}`,
       `lists: ${s.lists.filter((l) => l.enabled && l.group !== 'custom').map((l) => l.id).join(', ')}`, `failed lists: ${s.failed.map((f) => `${f.id} ${f.error}`).join(', ') || 'none'}`, '', switches, '', lines].join('\n');
     // No addresses of any kind: the person is told so.
-    fs.writeFileSync(r.filePath, text.replace(/\w+:\/\/\S+/g, '[address]').replace(/\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b(?!\.?js)/gi, (m) => (/\.(js|json|txt|cjs|node|exe)$/i.test(m) ? m : '[address]')).replace(/[A-Z]:\\Users\\[^\\\s]+/gi, '[user folder]'));
+    fs.writeFileSync(r.filePath, text.replace(/\w+:\/\/\S+/g, '[address]').replace(/\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b(?!\.?js)/gi, (m) => (/\.(js|json|txt|cjs|node|exe)$/i.test(m) ? m : '[address]')).replace(/[A-Z]:[\\/]+Users[\\/]+[^\\/\n]+/gi, '[user folder]'));
     return true;
   },
   window: ({ action }) => { if (action === 'close') win.close(); else if (action === 'minimize') win.minimize(); else if (action === 'maximize') win.isMaximized() ? win.unmaximize() : win.maximize(); },
