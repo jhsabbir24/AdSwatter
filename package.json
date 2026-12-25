@@ -36,13 +36,12 @@
     "files": [
       "src/**",
       "build/icon.png",
-      "build/tray-*.png",
-      "build/menubar-*.png",
       "THIRD-PARTY.txt",
       "!**/*.map",
       "!**/*.d.ts",
       "!src/core/client.js",
-      "!src/win/system.pretend.js"
+      "!src/win/**",
+      "!src/mac/**"
     ],
     "asarUnpack": [
       "**/*.node"
@@ -56,8 +55,8 @@
       ],
       "icon": "build/icon.png",
       "files": [
-        "!src/mac/**",
-        "!build/menubar-*.png"
+        "src/win/system.js",
+        "build/tray-*.png"
       ]
     },
     "nsis": {
@@ -77,8 +76,8 @@
       "hardenedRuntime": false,
       "gatekeeperAssess": false,
       "files": [
-        "!src/win/**",
-        "!build/tray-*.png",
+        "src/mac/**",
+        "build/menubar-*.png",
         "!node_modules/tls-impersonate/**"
       ]
     },
