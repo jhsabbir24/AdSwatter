@@ -79,6 +79,7 @@
       "files": [
         "!src/win/**",
         "!build/tray-*.png",
+        "!node_modules/tls-impersonate/**",
         "!node_modules/koffi/**",
         "!node_modules/@koromix/**"
       ]
@@ -87,6 +88,7 @@
       "artifactName": "AdSwatter-${version}-mac.${ext}",
       "title": "AdSwatter"
     },
+    "npmRebuild": false,
     "publish": null,
     "copyright": "Copyright © 2026 AdSwatter"
   }
