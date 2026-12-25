@@ -10,6 +10,8 @@ import android.content.pm.ServiceInfo;
 import android.graphics.drawable.Icon;
 import android.net.ConnectivityManager;
 import android.net.DnsResolver;
+import android.net.LinkProperties;
+import android.net.Network;
 import android.net.ProxyInfo;
 import android.net.VpnService;
 import android.os.Build;
@@ -41,6 +43,14 @@ public class GuardService extends VpnService {
 
     private ExecutorService answers;
     private Tunnel tunnel;
+    private boolean paused;
+    private final ConnectivityManager.NetworkCallback network = new ConnectivityManager.NetworkCallback() {
+        @Override public void onLinkPropertiesChanged(Network n, LinkProperties p) {
+            synchronized (GuardService.this) { if (paused == (p.getPrivateDnsServerName() != null) || !App.state.enabled()) return; connect(); }
+            getSystemService(NotificationManager.class).notify(1, notification());
+            App.state.push();
+        }
+    };
     private long drawn;
     private boolean drawSoon;
 
@@ -73,6 +83,10 @@ public class GuardService extends VpnService {
             } catch (Exception e) { App.state.log("dns " + e); }
             synchronized (this) { try { fd.close(); } catch (IOException ignored) {} }
             try { Os.close(stop[0]); Os.close(stop[1]); } catch (Exception ignored) {}
+            // Android can also close it from its side, for example around an update of the app. Then open it again.
+            boolean lost;
+            synchronized (GuardService.this) { lost = tunnel == this; if (lost) tunnel = null; }
+            if (lost) { App.state.log("connection lost"); App.state.later(() -> { if (App.state.isGuard(GuardService.this)) connect(); }, 1500); }
         }
     }
 
@@ -104,9 +118,14 @@ public class GuardService extends VpnService {
         } catch (Exception e) { return ""; }
     }
 
+    synchronized boolean isOpen() { return tunnel != null; }
     /** Opens the connection, or replaces it when something changed. */
     synchronized boolean connect() {
         State s = App.state;
+        // With a Private DNS server of the person's choice, Android sends every question there and never here, and
+        // apps would lose the internet. So this steps aside until that changes.
+        paused = !s.privateDns().isEmpty();
+        if (paused) { if (tunnel != null) tunnel.end(); tunnel = null; return true; }
         try {
             Builder b = new Builder().setSession("AdSwatter").addAddress(OWN, 32).addRoute(DNS, 32).addDnsServer(DNS)
                 .allowFamily(OsConstants.AF_INET).allowFamily(OsConstants.AF_INET6).setMtu(16000).setBlocking(false).setMetered(false).setConfigureIntent(open());
@@ -119,6 +138,7 @@ public class GuardService extends VpnService {
             Tunnel old = tunnel;
             tunnel = new Tunnel(fd);
             tunnel.start();
+            s.log("connected" + (port > 0 ? " with page filter" : ""));
             if (old != null) old.end();
             return true;
         } catch (Exception e) { s.log("connect " + e); return false; }
@@ -127,6 +147,7 @@ public class GuardService extends VpnService {
     @Override public void onCreate() {
         super.onCreate();
         answers = Executors.newFixedThreadPool(2);
+        getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(network);
         NotificationChannel c = new NotificationChannel("on", "Protection", NotificationManager.IMPORTANCE_LOW);
         c.setShowBadge(false);
         c.setDescription("Shows that AdSwatter is running.");
@@ -153,6 +174,7 @@ public class GuardService extends VpnService {
     @Override public void onRevoke() { App.state.revoked(); }
     @Override public void onDestroy() {
         synchronized (this) { if (tunnel != null) tunnel.end(); tunnel = null; }
+        getSystemService(ConnectivityManager.class).unregisterNetworkCallback(network);
         answers.shutdown();
         App.state.guardGone(this);
         super.onDestroy();
@@ -162,8 +184,8 @@ public class GuardService extends VpnService {
     private Notification notification() {
         State s = App.state;
         long n = s.blockedToday();
-        Notification.Builder b = new Notification.Builder(this, "on").setSmallIcon(R.drawable.small).setColor(0xff3c9447).setContentTitle("Protection is on")
-            .setContentText(n == 0 ? "Watching for ads and trackers." : String.format(java.util.Locale.getDefault(), "%,d blocked today", n)).setContentIntent(open()).setOngoing(true).setShowWhen(false)
+        Notification.Builder b = new Notification.Builder(this, "on").setSmallIcon(R.drawable.small).setColor(0xff3c9447).setContentTitle(paused ? "Protection is paused" : "Protection is on")
+            .setContentText(paused ? "Private DNS is in the way. Tap to see what to do." : n == 0 ? "Watching for ads and trackers." : String.format(java.util.Locale.getDefault(), "%,d blocked today", n)).setContentIntent(open()).setOngoing(true).setShowWhen(false)
             .setOnlyAlertOnce(true).setCategory(Notification.CATEGORY_SERVICE).setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         if (!s.locked()) b.addAction(new Notification.Action.Builder(Icon.createWithResource(this, R.drawable.small), "Turn off",
             PendingIntent.getService(this, 1, new Intent(this, GuardService.class).setAction(PAUSE), PendingIntent.FLAG_IMMUTABLE)).build());

@@ -178,8 +178,8 @@ const VIEWS = {
     live.stats = () => {
       const s = S.status; const want = S.config.enabled; const on = want && s.on && s.ready; const { total } = S.stats;
       button.classList.toggle('off', !on); button.setAttribute('aria-pressed', on); knob.checked = want;
-      title.textContent = !want ? 'Protection is off' : on ? 'Protection is on' : 'Starting protection';
-      sub.textContent = !want ? (S.stats.total.ads + S.stats.total.trackers ? 'Ads and trackers can load in every app.' : 'Turn it on, then tap OK when Android asks.') : !on ? 'Getting the filter lists. This takes a few seconds.' : s.web === 'on' ? 'Ads are blocked in your apps and removed from web pages.' : 'Ad and tracking companies are blocked in all your apps.';
+      title.textContent = !want ? 'Protection is off' : on ? 'Protection is on' : s.privateDns ? 'Protection is paused' : 'Starting protection';
+      sub.textContent = !want ? (S.stats.total.ads + S.stats.total.trackers ? 'Ads and trackers can load in every app.' : 'Turn it on, then tap OK when Android asks.') : !on ? s.privateDns ? 'Another setting of your phone is in the way.' : 'Getting the filter lists. This takes a few seconds.' : s.web === 'on' ? 'Ads are blocked in your apps and removed from web pages.' : 'Ad and tracking companies are blocked in all your apps.';
       for (const r of rows) {
         const [n, one, many] = r.count(total); r.state.checked = S.config[r.key]; r.el.classList.toggle('quiet', !on || !S.config[r.key]);
         if (!(S.config[r.key] && on && n)) { r.note.textContent = !S.config[r.key] ? 'Off' : !on ? 'Waiting for protection' : 'On'; continue; }
@@ -190,7 +190,7 @@ const VIEWS = {
       if (s.taken) all.push(['Another VPN took over, so AdSwatter stopped. Android allows one VPN at a time.']);
       if (s.error) all.push([s.error]);
       if (want && s.lockdown) all.push(['"Block connections without VPN" is on in Android. It stops your internet while AdSwatter runs, so please turn it off.', 'Open VPN settings', () => open('vpn')]);
-      if (want && s.privateDns) all.push([`Private DNS is set to ${s.privateDns}, so apps go around AdSwatter. Set it to Automatic or Off.`, 'Open network settings', () => open('network')]);
+      if (want && s.privateDns) all.push([`Private DNS is set to ${s.privateDns}, and Android then asks only that server. Set it to Automatic or Off, and AdSwatter goes on by itself.`, 'Open network settings', () => open('network')]);
       if (want && s.failed.length) all.push([`Couldn't refresh ${s.failed.join(', ')}. AdSwatter will try again by itself.`]);
       const web = want && s.on && s.ready && S.config.filterHttps && s.web !== 'on' && (s.web === 'failed' ? 'failed' : s.trusted ? '' : 'new');
       const key = JSON.stringify([all.map((a) => a[0]), web, s.webError]);

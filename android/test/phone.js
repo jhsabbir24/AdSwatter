@@ -12,7 +12,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (f, ms = 30000, every = 700) => { const end = Date.now() + ms; let v; while (Date.now() < end) { try { v = await f(); if (v) return v; } catch {} await wait(every); } return false; };
 const shot = (name) => { const r = spawnSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8, timeout: 30000 }); fs.writeFileSync(path.join(out, name + '.png'), r.stdout); };
 let bad = 0;
-const keepLog = () => { const l = sh('logcat -d -s AdSwatter AndroidRuntime:E DEBUG libc:F linker nodejs node ActivityManager').split('\n').filter((x) => !/ActivityManager/.test(x) || /adswatter/.test(x)).join('\n') + sh(`dumpsys activity exit-info ${APP}`); fs.writeFileSync(path.join(out, 'log.txt'), l); return l; };
+const keepLog = () => { const l = sh('logcat -d -s AdSwatter AndroidRuntime:E DEBUG libc:F linker nodejs node ActivityManager').split('\n').filter((x) => !/ActivityManager/.test(x) || /adswatter/.test(x)).join('\n') + sh(`dumpsys activity exit-info ${APP}; ip -o addr; ip rule; dumpsys connectivity | grep -iE 'vpn|tun[0-9]' | cut -c1-600`); fs.writeFileSync(path.join(out, 'log.txt'), l); return l; };
 async function step(name, f) {
   const t = Date.now();
   try { const note = await f(); console.log(`PASS ${name} (${Date.now() - t} ms)${note ? ': ' + note : ''}`); }
@@ -28,8 +28,9 @@ let nextPort = 9300;
 async function debug(name, pick) {
   const port = nextPort++;
   run('forward', `tcp:${port}`, 'localabstract:' + name);
-  const list = await until(async () => { const l = await (await fetch(`http://127.0.0.1:${port}/json`, { signal: AbortSignal.timeout(4000) })).json(); return l.some(pick) && l; }, 45000);
-  assert.ok(list, 'no debugging port ' + name);
+  let seen = 'nothing';
+  const list = await until(async () => { const l = await (await fetch(`http://127.0.0.1:${port}/json`, { signal: AbortSignal.timeout(10000) })).json().catch((e) => { seen = String(e); throw e; }); seen = l.map((t) => t.type + ' ' + t.url.slice(0, 60)).join(', '); return l.some(pick) && l; }, 45000);
+  assert.ok(list, `no debugging port ${name}: ${seen}`);
   const ws = new WebSocket(list.find(pick).webSocketDebuggerUrl);
   await new Promise((r, j) => { ws.onopen = r; ws.onerror = () => j(new Error('debugging port closed')); });
   const waiting = new Map(); let id = 1;
@@ -50,15 +51,17 @@ const running = async () => { const s = await S(); return s.status.on && s.statu
 const address = (host) => (/PING [^ ]+ \(([^)]+)\)/.exec(sh(`ping -c 1 -W 3 ${host}`)) || [])[1] || '';
 const isBlocked = (host) => /^(0\.0\.0\.0|127\.0\.0\.1|::)$/.test(address(host)) || /unknown host/.test(sh(`ping -c 1 -W 3 ${host}`));
 
+// Pages of earlier visits would keep this small test phone busy.
+const freshChrome = () => { sh('am force-stop com.android.chrome; pm clear com.android.chrome; pm grant com.android.chrome android.permission.POST_NOTIFICATIONS'); };
 async function visit(url, name, ms = 6000) {
   sh(`am start -W -a android.intent.action.VIEW -d '${url}' -p com.android.chrome`);
   const host = new URL(url).hostname.replace(/^www\./, '');
   let c;
   try {
     c = await debug('chrome_devtools_remote', (t) => t.type === 'page' && t.url.includes(host));
-    await until(() => c.js('document.readyState !== "loading"'), 30000);
+    await until(() => c.js('document.readyState !== "loading" && !!document.body && !!document.title'), 30000);
     await wait(ms);
-    const info = await c.js(`(async()=>{const cut=(s)=>String(s).slice(0,90);return {title:cut(document.title),text:document.body.innerText.length,ads:[...document.querySelectorAll('ins.adsbygoogle,[id^=google_ads_iframe],iframe[src*=doubleclick]')].filter(e=>e.offsetHeight>5).length,cleaned:document.adoptedStyleSheets.length>0||!!document.querySelector('html>div[style*="2147483646"]')}})()`);
+    const info = await c.js(`(async()=>{const cut=(s)=>String(s).slice(0,90);return {title:cut(document.title),text:document.body.innerText.length,pictures:[...document.images].filter(i=>i.naturalWidth>1).length,styles:document.styleSheets.length,ads:[...document.querySelectorAll('ins.adsbygoogle,[id^=google_ads_iframe],iframe[src*=doubleclick]')].filter(e=>e.offsetHeight>5).length,cleaned:document.adoptedStyleSheets.length>0||!!document.querySelector('html>div[style*="2147483646"]')}})()`);
     if (name) shot(name);
     return info;
   } finally { c?.close(); }
@@ -128,19 +131,26 @@ async function visit(url, name, ms = 6000) {
     return `${s.status.rules} rules`;
   });
   await step('youtube.com', async () => JSON.stringify(await visit('https://m.youtube.com/', '10-youtube', 8000)));
-  sh('am force-stop com.android.chrome');
+  await step('the page filter is quick', async () => {
+    freshChrome(); await wait(3000);
+    const ua = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'; const all = [];
+    for (const u of ['https://www.bbc.com/news', 'https://timesofindia.indiatimes.com/', 'https://en.wikipedia.org/wiki/Android']) {
+      const get = (more) => sh(`curl -sk -m 60 -o /dev/null -w '%{http_code} %{size_download} bytes %{time_total} s' ${more} -A '${ua}' -H 'Accept: text/html' -H 'Sec-Fetch-Dest: document' -H 'Sec-Fetch-Mode: navigate' '${u}'`).trim();
+      all.push(`${u}: straight ${get('')}, filtered ${get('-x http://127.0.0.1:18450')}, again ${get('-x http://127.0.0.1:18450')}`);
+    }
+    return all.join(' | ');
+  });
   const sitesOpened = {};
   for (const [u, n] of [['https://www.bbc.com/news', 'bbc'], ['https://www.prothomalo.com/', 'prothomalo'], ['https://timesofindia.indiatimes.com/', 'toi'], ['https://www.speedtest.net/', 'speedtest'], ['https://en.wikipedia.org/wiki/Android', 'wikipedia']]) {
-    await step('cleans ' + u, async () => { const i = await visit(u, '11-' + n); sitesOpened[n] = i; assert.ok(i.cleaned, 'not cleaned ' + JSON.stringify(i)); assert.ok(i.text > 300, JSON.stringify(i)); assert.equal(i.ads, 0, JSON.stringify(i)); return JSON.stringify(i); });
+    await step('cleans ' + u, async () => { freshChrome(); const i = await visit(u, '11-' + n, n === 'speedtest' ? 20000 : 6000); sitesOpened[n] = i; assert.ok(i.cleaned, 'not cleaned ' + JSON.stringify(i)); assert.ok(i.text > 300, JSON.stringify(i)); assert.equal(i.ads, 0, JSON.stringify(i)); return JSON.stringify(i); });
   }
-  await step('leaves banks and sign-in pages alone', async () => { const i = await visit('https://www.paypal.com/', '12-paypal', 3000); assert.equal(i.cleaned, false, JSON.stringify(i)); return JSON.stringify(i); });
+  await step('leaves banks and sign-in pages alone', async () => { freshChrome(); const i = await visit('https://www.paypal.com/', '12-paypal', 3000); assert.equal(i.cleaned, false, JSON.stringify(i)); return JSON.stringify(i); });
   await step('the button on a page opens', async () => {
-    await visit('https://en.wikipedia.org/wiki/Android', null, 1500);
-    const [w, h] = /(\d+)x(\d+)/.exec(sh('wm size')).slice(1).map(Number); const c = await debug('chrome_devtools_remote', (t) => t.url.includes('wikipedia'));
-    const v = await c.js('({h:innerHeight,w:innerWidth,r:devicePixelRatio,top:visualViewport.pageTop})'); c.close();
-    const bar = /navigation_mode/.test('') ? 0 : 0; const bottom = +((/contentInsets?=\[\d+,\d+\]\[\d+,(\d+)\]/.exec(sh('dumpsys window')) || [])[1] || 0) || 0;
-    // The page ends above the phone's own bar, whose height differs: try a few.
-    for (const nav of [bottom, 0, 63, 126, 132]) { sh(`input tap ${w - 30} ${Math.round(h - nav - (96 + 21) * v.r) - bar}`); await wait(900); if (find(screen(), /Show ads on this site/)) { shot('13-button'); return; } }
+    await visit('https://example.com/', null, 2500);
+    const [w, h] = /(\d+)x(\d+)/.exec(sh('wm size')).slice(1).map(Number); const c = await debug('chrome_devtools_remote', (t) => t.url.includes('example.com'));
+    const r = await c.js('devicePixelRatio'); c.close();
+    // The page ends above the phone's own bar: buttons, or a thin line.
+    for (const nav of sh('settings get secure navigation_mode').trim() === '2' ? [63, 0] : [126]) { sh(`input tap ${w - 30} ${Math.round(h - nav - (96 + 21) * r)}`); await wait(2500); if (find(screen(), /Show ads on this site/)) { shot('13-button'); return; } }
     shot('13-button'); throw new Error('did not open');
   });
   await step('shows ads again on a chosen site', async () => { await openApp(); await app.js('change({adSites:["facebook.com"]})'); await wait(800); assert.deepEqual((await S()).config.adSites, ['facebook.com']); });
@@ -164,14 +174,14 @@ async function visit(url, name, ms = 6000) {
   await step('warns about Private DNS, and says when it gets in the way', async () => {
     sh('settings put global private_dns_specifier dns.google; settings put global private_dns_mode hostname'); await wait(6000); sh('ping -c 1 -W 2 fresh-name.example.org');
     const s = await S(); const works = address('example.com'); const blocks = isBlocked('unityads.unity3d.com'); await app.js('go("protection")'); await wait(1200); shot('17-private-dns');
-    sh('settings put global private_dns_mode opportunistic'); await wait(4000); assert.equal(s.status.privateDns, 'dns.google'); return `works: ${works}, blocks: ${blocks}`;
+    sh('settings put global private_dns_mode opportunistic'); await wait(4000); assert.equal(s.status.privateDns, 'dns.google'); assert.ok(works, 'no internet with Private DNS'); assert.ok(await until(() => isBlocked('unityads.unity3d.com'), 30000), 'does not go on by itself'); return `blocks: ${blocks}`;
   });
   await step('starts with the phone', async () => {
     app.close(); run('reboot'); await wait(8000); run('wait-for-device'); assert.ok(await until(() => sh('getprop sys.boot_completed').trim() === '1', 180000, 2000)); run('root'); await wait(2500); run('wait-for-device');
     assert.ok(await until(() => pid(), 90000, 2000), 'did not start'); assert.ok(await until(() => address('example.com') && isBlocked('doubleclick.net'), 60000, 2000), 'does not block');
     assert.ok(await until(() => pid(APP + ':filter'), 60000, 2000), 'no page filter');
   });
-  await step('survives an update', async () => { assert.match(run('install', '-r', '-g', apk), /Success/); assert.ok(await until(() => pid() && isBlocked('app-measurement.com'), 60000, 2000), 'does not block'); });
+  await step('survives an update', async () => { assert.match(run('install', '-r', '-g', apk), /Success/); assert.ok(await until(() => pid() && isBlocked('app-measurement.com'), 60000, 2000), `does not block: ${pid()}, ${address('app-measurement.com')}, ${address('doubleclick.net')}`); });
   await step('turns off', async () => { await openApp(); await wait(1500); await press('#shield'); await wait(2500); shot('18-off'); assert.equal(isBlocked('doubleclick.net'), false); assert.equal((await S()).config.enabled, false); });
   const log = keepLog();
   const crash = /FATAL EXCEPTION[\s\S]{0,900}app\.adswatter[\s\S]{0,900}/.exec(log); if (crash) { bad++; console.log('FAIL crash: ' + crash[0]); }

@@ -161,10 +161,12 @@ class State implements FilterLink.Listener {
         if (VpnService.prepare(context) != null) { error = "Android needs your permission again. Turn protection off and on."; push(); return; }
         try { context.startForegroundService(new Intent(context, GuardService.class)); } catch (RuntimeException e) { log("start " + e); error = "Android didn't let AdSwatter start in the background. Open the app and turn protection on."; push(); }
     }
+    boolean isGuard(GuardService g) { return guard == g && enabled(); }
     void guardStarted(GuardService g) {
         guard = g;
         if (!enabled()) { g.end(); return; }
-        if (!g.connect()) { error = "Android didn't open the connection. Turn protection off and on."; push(); return; }
+        // Android and the app may both start it, for example after an update.
+        if (!g.isOpen() && !g.connect()) { error = "Android didn't open the connection. Turn protection off and on."; push(); return; }
         error = "";
         work.execute(() -> { if (!hasLists()) download(0); syncFilter(); });
         push();
@@ -578,16 +580,20 @@ class State implements FilterLink.Listener {
     }
     private String version() { try { return context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName; } catch (Exception e) { return ""; } }
 
+    /** The server that the person picked under "Private DNS", or nothing. This app itself is outside its own VPN, so it sees the real network. */
+    String privateDns() {
+        ConnectivityManager c = context.getSystemService(ConnectivityManager.class);
+        LinkProperties p = c.getLinkProperties(c.getActiveNetwork());
+        return p == null || p.getPrivateDnsServerName() == null ? "" : p.getPrivateDnsServerName();
+    }
+
     private JSONObject status() throws JSONException {
         GuardService g = guard;
         JSONArray lists = new JSONArray(lists());
-        String dns = "";
-        ConnectivityManager c = context.getSystemService(ConnectivityManager.class);
-        LinkProperties p = c.getLinkProperties(c.getActiveNetwork());
-        if (p != null && p.getPrivateDnsServerName() != null) dns = p.getPrivateDnsServerName();
+        String dns = privateDns();
         JSONArray bad = new JSONArray();
         synchronized (failed) { for (String n : new LinkedHashSet<>(failed.values())) bad.put(n); }
-        return new JSONObject().put("ready", ready).put("busy", busy).put("on", g != null && enabled()).put("rules", Math.max(rule.ads.size(), 0) + rules)
+        return new JSONObject().put("ready", ready).put("busy", busy).put("on", g != null && enabled() && dns.isEmpty()).put("rules", Math.max(rule.ads.size(), 0) + rules)
             .put("lists", lists).put("failed", bad).put("error", error).put("taken", taken).put("web", web).put("webError", webError).put("certificate", certs.exists()).put("trusted", trusted)
             .put("privateDns", dns).put("lockdown", g != null && g.isLockdownEnabled()).put("alwaysOn", g != null && g.isAlwaysOn())
             .put("unlimited", context.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(context.getPackageName()))
