@@ -124,6 +124,7 @@ async function visit(url, name, ms = 6000) {
     sh('mkdir -p /data/misc/user/0/cacerts-added'); run('push', '/tmp/own.pem', `/data/misc/user/0/cacerts-added/${hash}.0`);
     sh('chown -R system:system /data/misc/user/0/cacerts-added; chmod 755 /data/misc/user/0/cacerts-added; chmod 644 /data/misc/user/0/cacerts-added/*; restorecon -R /data/misc/user/0/cacerts-added');
   }
+  await step('Times of India without page cleaning, to compare', async () => { freshChrome(); return JSON.stringify(await visit('https://timesofindia.indiatimes.com/', '04-toi-names-only')); });
   await step('starts cleaning pages by itself', async () => {
     await openApp();
     const s = await until(async () => { const x = await S(); return x.status.web === 'on' && x; }, 120000); assert.ok(s, JSON.stringify((await S()).status, (k, v) => (k === 'lists' ? undefined : v)));
@@ -133,10 +134,11 @@ async function visit(url, name, ms = 6000) {
   await step('youtube.com', async () => JSON.stringify(await visit('https://m.youtube.com/', '10-youtube', 8000)));
   await step('the page filter is quick', async () => {
     freshChrome(); await wait(3000);
+    run('forward', 'tcp:18451', 'tcp:18450'); // so that this computer can ask the phone's filter
     const ua = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'; const all = [];
     for (const u of ['https://www.bbc.com/news', 'https://timesofindia.indiatimes.com/', 'https://en.wikipedia.org/wiki/Android']) {
-      const get = (more) => sh(`curl -sk -m 60 -o /dev/null -w '%{http_code} %{size_download} bytes %{time_total} s' ${more} -A '${ua}' -H 'Accept: text/html' -H 'Sec-Fetch-Dest: document' -H 'Sec-Fetch-Mode: navigate' '${u}'`).trim();
-      all.push(`${u}: straight ${get('')}, filtered ${get('-x http://127.0.0.1:18450')}, again ${get('-x http://127.0.0.1:18450')}`);
+      const get = (more) => spawnSync('sh', ['-c', `curl -sk -m 60 -o /dev/null -w '%{http_code} %{size_download} bytes %{time_total} s' ${more} -A '${ua}' -H 'Accept: text/html' -H 'Sec-Fetch-Dest: document' -H 'Sec-Fetch-Mode: navigate' '${u}'`], { encoding: 'utf8' }).stdout.trim();
+      all.push(`${u}: straight ${get('')}, filtered ${get('-x http://127.0.0.1:18451')}, again ${get('-x http://127.0.0.1:18451')}`);
     }
     return all.join(' | ');
   });
@@ -149,8 +151,11 @@ async function visit(url, name, ms = 6000) {
     await visit('https://example.com/', null, 2500);
     const [w, h] = /(\d+)x(\d+)/.exec(sh('wm size')).slice(1).map(Number); const c = await debug('chrome_devtools_remote', (t) => t.url.includes('example.com'));
     const r = await c.js('devicePixelRatio'); c.close();
+    // Chrome doesn't tell other programs what is in the button's panel, so this looks for its colour.
+    const green = () => { const b = spawnSync('adb', ['exec-out', 'screencap'], { maxBuffer: 1e8 }).stdout; let n = 0, all = 0; for (let y = h >> 1; y < h * 0.8; y += 9) for (let x = 0; x < w; x += 9) { const i = 16 + (y * w + x) * 4; all++; if (b[i + 1] > b[i] + 25 && b[i] < 90) n++; } return n / all; };
+    const before = green();
     // The page ends above the phone's own bar: buttons, or a thin line.
-    for (const nav of sh('settings get secure navigation_mode').trim() === '2' ? [63, 0] : [126]) { sh(`input tap ${w - 30} ${Math.round(h - nav - (96 + 21) * r)}`); await wait(2500); if (find(screen(), /Show ads on this site/)) { shot('13-button'); return; } }
+    for (const nav of sh('settings get secure navigation_mode').trim() === '2' ? [63, 0] : [126]) { sh(`input tap ${w - 30} ${Math.round(h - nav - (96 + 21) * r)}`); await wait(2500); const now = green(); if (now > before + 0.15) { shot('13-button'); return `${before.toFixed(2)} to ${now.toFixed(2)} green`; } }
     shot('13-button'); throw new Error('did not open');
   });
   await step('shows ads again on a chosen site', async () => { await openApp(); await app.js('change({adSites:["facebook.com"]})'); await wait(800); assert.deepEqual((await S()).config.adSites, ['facebook.com']); });
