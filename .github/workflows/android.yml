@@ -15,7 +15,10 @@ jobs:
         with: { node-version: 24 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
-      - run: npm ci && node android/filter/bundle.js && android/scripts/get-node.sh
+      - run: |
+          npm ci
+          node android/filter/bundle.js
+          android/scripts/get-node.sh
         env: { ELECTRON_SKIP_BINARY_DOWNLOAD: 1 }
       - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.3.13750724" "cmake;3.22.1" "platforms;android-36" "build-tools;36.0.0" > /dev/null
       - name: Build for phones, and for the test phone
@@ -23,13 +26,15 @@ jobs:
         run: |
           set -e
           mkdir -p out
-          ./gradlew --no-daemon -q lintRelease assembleRelease && cp app/build/outputs/apk/release/app-release.apk out/phone.apk
-          ./gradlew --no-daemon -q assembleRelease -PtestPhone && cp app/build/outputs/apk/release/app-release.apk out/test.apk
+          ./gradlew --no-daemon -q lintRelease assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk out/phone.apk
+          ./gradlew --no-daemon -q assembleRelease -PtestPhone
+          cp app/build/outputs/apk/release/app-release.apk out/test.apk
           ls -l out
       - uses: actions/upload-artifact@v4
-        with: { name: phone, path: android/out/phone.apk, retention-days: 90, compression-level: 0 }
+        with: { name: phone, path: android/out/phone.apk, if-no-files-found: error, retention-days: 90, compression-level: 0 }
       - uses: actions/upload-artifact@v4
-        with: { name: test, path: android/out/test.apk, retention-days: 5, compression-level: 0 }
+        with: { name: test, path: android/out/test.apk, if-no-files-found: error, retention-days: 5, compression-level: 0 }
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: lint, path: android/app/build/reports, retention-days: 5 }

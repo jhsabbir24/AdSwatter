@@ -75,7 +75,7 @@ async function visit(url, name, ms = 6000) {
     return `${s.status.rules} rules`;
   });
   await step('blocks ad servers in every app', async () => {
-    for (const h of ['doubleclick.net', 'app-measurement.com', 'ads.unity3d.com', 'ms.applovin.com']) assert.ok(isBlocked(h), h + ' is ' + address(h));
+    for (const h of ['doubleclick.net', 'app-measurement.com', 'unityads.unity3d.com', 'ms.applovin.com']) assert.ok(isBlocked(h), h + ' is ' + address(h));
     const a = address('example.com'); assert.ok(a && !/^0\./.test(a), 'example.com is ' + a);
     const list = await app.js('call("recent",{after:0})'); assert.ok(list.some((e) => e.host === 'doubleclick.net' && e.action === 'blocked'));
     return list.slice(-6).map((e) => `${e.host} ${e.action} ${e.by || ''} ${e.app}`).join('; ');
@@ -152,7 +152,7 @@ async function visit(url, name, ms = 6000) {
   await step('uses little memory', async () => { const m = (p) => ((/TOTAL PSS:\s+(\d+)/.exec(sh('dumpsys meminfo ' + p)) || /TOTAL\s+(\d+)/.exec(sh('dumpsys meminfo ' + p)) || [])[1] / 1024) | 0; return `app ${m(APP)} MB, page filter ${m(APP + ':filter')} MB`; });
   await step('warns about Private DNS, and says when it gets in the way', async () => {
     sh('settings put global private_dns_specifier dns.google; settings put global private_dns_mode hostname'); await wait(6000); sh('ping -c 1 -W 2 fresh-name.example.org');
-    const s = await S(); const works = address('example.com'); const blocks = isBlocked('ads.unity3d.com'); await app.js('go("protection")'); await wait(1200); shot('17-private-dns');
+    const s = await S(); const works = address('example.com'); const blocks = isBlocked('unityads.unity3d.com'); await app.js('go("protection")'); await wait(1200); shot('17-private-dns');
     sh('settings put global private_dns_mode opportunistic'); await wait(4000); assert.equal(s.status.privateDns, 'dns.google'); return `works: ${works}, blocks: ${blocks}`;
   });
   await step('starts with the phone', async () => {

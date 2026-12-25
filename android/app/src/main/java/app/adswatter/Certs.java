@@ -56,7 +56,7 @@ class Certs {
         byte[] locked = Files.readAllBytes(key.toPath());
         Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
         c.init(Cipher.DECRYPT_MODE, lock(), new GCMParameterSpec(128, locked, 0, 12));
-        return new JSONObject().put("cert", Files.readString(pem.toPath())).put("key", new String(c.doFinal(locked, 12, locked.length - 12), StandardCharsets.UTF_8));
+        return new JSONObject().put("cert", new String(Files.readAllBytes(pem.toPath()), StandardCharsets.UTF_8)).put("key", new String(c.doFinal(locked, 12, locked.length - 12), StandardCharsets.UTF_8));
     }
 
     void write(JSONObject made) throws Exception {
@@ -67,7 +67,7 @@ class Certs {
         System.arraycopy(c.getIV(), 0, all, 0, 12);
         System.arraycopy(text, 0, all, 12, text.length);
         Files.write(key.toPath(), all);
-        Files.writeString(pem.toPath(), made.getString("cert"));
+        Files.write(pem.toPath(), made.getString("cert").getBytes(StandardCharsets.UTF_8));
     }
 
     void delete() { pem.delete(); key.delete(); }
