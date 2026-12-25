@@ -97,6 +97,12 @@ async function chrome(urls) {
     const plist = (k) => ok('/usr/libexec/PlistBuddy', '-c', 'Print ' + k, bundle + '/Contents/Info.plist').trim();
     return `${plist('CFBundleShortVersionString')}, needs macOS ${plist('LSMinimumSystemVersion')}, ${cmd('lipo', '-archs', exe).out.trim()}`;
   });
+  await step('the package holds what the Mac needs and nothing else', async () => {
+    const files = require('@electron/asar').listPackage(bundle + '/Contents/Resources/app.asar', { isPack: false }).filter((f) => !/^\/node_modules(\/|$)/.test(f));
+    console.log('   ' + files.join(' '));
+    for (const f of ['/package.json', '/THIRD-PARTY.txt', '/src/main.js', '/src/mac/system.js', '/src/mac/caller.js', '/src/core/client.bundle.js', '/build/menubar-onTemplate.png', '/build/menubar-onTemplate@2x.png', '/build/menubar-offTemplate.png', '/build/menubar-offTemplate@2x.png']) assert.ok(files.includes(f), 'missing ' + f);
+    assert.deepEqual(files.filter((f) => /^\/(test|scripts|installer|results|dist|\.github|README)|^\/src\/win|\.pretend\.js$|client\.js$|tray-/.test(f)), []);
+  });
   await step('changes nothing before the person agrees', async () => {
     await open();
     await page.waitForSelector('button:has-text("Turn on protection"):enabled', { timeout: 120000 });
