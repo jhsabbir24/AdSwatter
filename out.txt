@@ -1,0 +1,74 @@
+rules 169612 undefined
+TLS fingerprint mirroring is enabled but unavailable - upstream requests will use the default TLS fingerprint instead.
+ nav https://timesofindia.indiatimes.com/
+== clean dom 2831
+  answer in 7 ms [128,3797,30546,12633549] requests 133 navs 1
+  answer in 3 ms [149,4457,30703,15900254] requests 153 navs 1
+  answer in 3 ms [149,4457,30703,15925406] requests 153 navs 1
+   16462ms (idle) :-1:-1
+   1150ms (program) :-1:-1
+   445ms H https://image.timespoints.iimg.in/static/tpsdk/tp-sdk.js:20:315
+   352ms A https://image.timespoints.iimg.in/static/tpsdk/tp-sdk.js:34:479
+   304ms getData https://image.timespoints.iimg.in/static/tpsdk/tp-sdk.js:49:131
+   80ms x https://image.timespoints.iimg.in/static/tpsdk/tp-sdk.js:35:113
+   76ms webkitRequestFileSystem :-1:-1
+   67ms matchesStackTraceFn https://timesofindia.indiatimes.com/:17:3678
+   8 timesofindia.indiatimes.com/.0382e54416741785a303b647/page
+   3 static.toiimg.com/photo/34824568.cms
+   3 plus.timesofindia.com/toi-feed/config/toiw/trans/toiplusnudges
+   2 static.toiimg.com/photo/47958754.cms
+   2 static.toiimg.com/photo/35958799.cms
+   2 static.toiimg.com/photo/65796589.cms
+   2 timesofindia.indiatimes.com/pn/version-39,minify-1.cms
+   2 s.go-mpulse.net/boomerang/UBWPJ-TVLRK-LYZZ3-88H95-6ZX6Y
+   2 jsso.indiatimes.com/sso/crossapp/identity/web/loggedInUser
+   2 plus.timesofindia.com/toi-feed/config/toiw/trans/master
+  console [["Failed to load resource: the server responded with a status of 403 ()",6],["document.domain mutation is ignored because the surrounding agent cluster is origin-keyed.",3],["isFeedData before",2],["isFeedData output {toiPlusEnabledCountries: Array(0), toiPlusDisabledCountries: Array(0), toiPlusAllowReadOnly: Object, ",2],["======= Start =========  ",2],["plsObj =  {isLegalDisabledCountries: false, isAllowedReadAccessCountries: false, isToiPlusUser: false, isToiPlusEnabledI",2]]
+ nav https://timesofindia.indiatimes.com/
+== clean again dom 1750
+  answer in 5 ms [131,3831,30703,14743229] requests 141 navs 1
+  answer in 3 ms [149,4456,30703,15465721] requests 154 navs 1
+  answer in 3 ms [149,4456,30703,15490873] requests 154 navs 1
+   17214ms (idle) :-1:-1
+   886ms (program) :-1:-1
+   56ms (garbage collector) :-1:-1
+   52ms matchesStackTraceFn https://timesofindia.indiatimes.com/:17:3678
+   43ms H https://image.timespoints.iimg.in/static/tpsdk/tp-sdk.js:20:315
+   43ms j https://timesofindia.indiatimes.com/:21:1835
+   33ms A https://image.timespoints.iimg.in/static/tpsdk/tp-sdk.js:34:479
+   33ms l https://image.timespoints.iimg.in/static/tpsdk/tp-sdk.js:47:213
+   8 timesofindia.indiatimes.com/.0382e54416741785a303b647/page
+   3 static.toiimg.com/photo/34824568.cms
+   3 plus.timesofindia.com/toi-feed/config/toiw/trans/toiplusnudges
+   2 static.toiimg.com/photo/47958754.cms
+   2 static.toiimg.com/photo/35958799.cms
+   2 static.toiimg.com/photo/65796589.cms
+   2 timesofindia.indiatimes.com/pn/version-39,minify-1.cms
+   2 geoapi.indiatimes.com/
+   2 s.go-mpulse.net/boomerang/UBWPJ-TVLRK-LYZZ3-88H95-6ZX6Y
+   2 jsso.indiatimes.com/sso/crossapp/identity/web/loggedInUser
+  console [["Failed to load resource: the server responded with a status of 403 ()",6],["document.domain mutation is ignored because the surrounding agent cluster is origin-keyed.",3],["isFeedData before",2],["isFeedData output {toiPlusEnabledCountries: Array(0), toiPlusDisabledCountries: Array(0), toiPlusAllowReadOnly: Object, ",2],["======= Start =========  ",2],["plsObj =  {isLegalDisabledCountries: false, isAllowedReadAccessCountries: false, isToiPlusUser: false, isToiPlusEnabledI",2]]
+SITE https://www.google.com/search?q=hotel+dhaka 200 1691ms ["https://www.google.com/search?q=hotel+dhaka&sei=i_",324] {}
+SITE https://m.youtube.com/ 200 2398ms ["YouTube",128] {"googleads.g.doubleclick.net net::ERR_FAILED":1}
+SITE https://www.instagram.com/ 200 2688ms ["Instagram",552] {}
+SITE https://www.amazon.com/ 200 2803ms ["Amazon.com. Spend less. Smile more.",3688] {"www.amazon.com net::ERR_TRUST_TOKEN_OPERATION_FAILED":1,"m.media-amazon.com net::ERR_ABORTED":1,"unagi.amazon.com net::ERR_FAILED":1}
+SITE https://www.daraz.com.bd/ 200 4335ms ["Online Shopping in Bangladesh: Order Now from Dara",656] {"fourier.taobao.com net::ERR_ABORTED":1,"sg.mmstat.com net::ERR_ABORTED":2,"g.alicdn.com net::ERR_ABORTED":1}
+SITE https://m.facebook.com/ 200 4695ms ["Facebook - log in or sign up",312] {}
+SITE https://www.espncricinfo.com/ 403 325ms ["Access Denied",202] {}
+SITE https://www.kalerkantho.com/ 403 595ms ["Just a moment...",267] {}
+SITE https://www.cricbuzz.com/ 200 2348ms ["Cricbuzz | Live Cricket Streaming, Live Scores, Ba",5499] {"sdk.k-words.io net::ERR_ABORTED":1,"cdn.taboola.com net::ERR_ABORTED":1,"static.tblcontent.com net::ERR_ABORTED":1}
+SITE https://bdnews24.com/ 200 3242ms ["bdnews24.com - Latest News | বাংলা খবর ও সর্বশেষ স",27318] {"static.cloudflareinsights.com net::ERR_FAILED":1,"googleads.g.doubleclick.net net::ERR_FAILED":1}
+SITE https://www.jugantor.com/ 200 3548ms ["Jugantor | বাংলা নিউজ | বাংলাদেশের সর্বশেষ খবর | ব",6814] {"cdn.izooto.com net::ERR_ABORTED":1,"cdn.jugantor.com net::ERR_BLOCKED_BY_RESPONSE.NotSameOrigin":2,"ads.vidoomy.com net::ERR_ABORTED":1,"cdn.unibots.in net::ERR_ABORTED":1,"get.optad360.io net::ERR_ABORTED":1,"cdn.bilsyndication.com net::ERR_ABORTED":2,"l.sharethis.com net::ERR_FAILED":1,"count-se
+SITE https://www.thedailystar.net/ 200 6695ms ["The Daily Star - Bangladesh's National and Interna",9307] {"www.clarity.ms net::ERR_ABORTED":1,"connect.facebook.net net::ERR_ABORTED":1,"static.cloudflareinsights.com net::ERR_FAILED":4,"s0.2mdn.net net::ERR_ABORTED":3}
+SITE https://www.reddit.com/ 403 822ms ["",222] {}
+SITE https://www.nytimes.com/ 403 1288ms ["nytimes.com",0] {" net::ERR_ABORTED":1}
+SITE https://x.com/ 200 1475ms ["X. It’s what’s happening / X",205] {"o30969.ingest.us.sentry.io net::ERR_FAILED":1}
+SITE https://www.tiktok.com/ 200 2494ms ["TikTok - Make Your Day",1079] {"libra16-normal-useast8.tiktokv.us net::ERR_FAILED":1,"mcs.tiktokw.us net::ERR_FAILED":7,"mon16-normal-useast5.tiktokv.us net::ERR_FAILED":5}
+SITE https://www.linkedin.com/ 200 4141ms ["Log In or Sign Up | LinkedIn",2113] {"platform.linkedin.com net::ERR_ABORTED":1,"accounts.google.com net::ERR_ABORTED":1}
+SITE https://www.cnn.com/ 200 9090ms ["Breaking News, Latest News and Videos | CNN",3982] {"cdn.optimizely.com net::ERR_ABORTED":1,"imasdk.googleapis.com net::ERR_ABORTED":1,"cookies-data.onetrust.io net::ERR_FAILED":1,"m.stripe.com net::ERR_TUNNEL_CONNECTION_FAILED":1}
+SITE https://www.accuweather.com/ 403 665ms ["Access Denied",201] {}
+SITE https://www.bing.com/ 200 849ms ["Search - Microsoft Bing",638] {}
+SITE https://www.w3schools.com/ 200 1869ms ["W3Schools Online Web Tutorials",5804] {"www.w3schools.com net::ERR_ABORTED":1,"sync.sparteo.com net::ERR_ABORTED":1,"t.fastcmp.com net::ERR_FAILED":2}
+SITE https://stackoverflow.com/ 403 1592ms ["Just a moment...",265] {}
+SITE https://www.imdb.com/ 202 2678ms ["Let's confirm you are human",340] {"fb423e1ef94f.6277d64d.us-east-1.token.awswaf.com net::ERR_FAILED":5}
+SITE https://github.com/ 200 4055ms ["GitHub · Change is constant. GitHub keeps you ahea",4075] {"github.githubassets.com net::ERR_ABORTED":1,"videos.ctfassets.net net::ERR_ABORTED":1}
