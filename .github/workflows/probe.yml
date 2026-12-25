@@ -1,10 +1,13 @@
 name: Mac probe
 on: { push: { branches: [mac-probe] } }
-permissions: { contents: read }
+permissions: { contents: write }
 jobs:
   probe:
     runs-on: macos-26
-    timeout-minutes: 7
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
-      - run: bash probe.sh > out.txt 2>&1; cat out.txt
+      - run: bash probe.sh > out.txt 2>&1; cat out.txt; true
+      - if: always()
+        run: |
+          cp out.txt proxy.log r/; cd r && git init -q -b mac-probe-results && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm probe && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" mac-probe-results
