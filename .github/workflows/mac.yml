@@ -16,7 +16,11 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm run dist && ls -l dist/*.dmg && shasum -a 256 dist/*.dmg
-      - run: node test/mac/run.js dist/AdSwatter-*-mac.dmg
+      - name: Use the app like a person would
+        run: |
+          set -o pipefail
+          mkdir -p results
+          node test/mac/run.js dist/AdSwatter-*-mac.dmg 2>&1 | tee results/output.txt
       - name: Keep the pictures
         if: always()
         run: |

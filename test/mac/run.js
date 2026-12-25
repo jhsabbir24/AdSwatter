@@ -48,7 +48,11 @@ async function answer() {
   ok('sudo', 'security', 'add-trusted-cert', '-d', '-r', 'trustRoot', '-p', 'ssl', '-k', '/Library/Keychains/System.keychain', pem);
   cmd('pkill', '-f', 'security add-trusted-cert');
 }
-const distrust = () => { ok('sudo', 'security', 'remove-trusted-cert', '-d', pem); cmd('sudo', 'security', 'delete-certificate', '-c', 'AdSwatter Personal Certificate', '/Library/Keychains/System.keychain'); };
+function distrust() {
+  const a = cmd('sudo', 'security', 'remove-trusted-cert', '-d', pem);
+  const b = cmd('sudo', 'security', 'delete-certificate', '-c', 'AdSwatter Personal Certificate', '/Library/Keychains/System.keychain');
+  assert.equal(certs(), false, `test could not take its own trust back: ${a.code} ${a.out} ${b.code} ${b.out}`);
+}
 
 async function chrome(urls) {
   const b = await chromium.launch({ channel: 'chrome', headless: false });
