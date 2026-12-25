@@ -124,4 +124,63 @@ import { querySelectorAll, handlePseudoDirective } from '@ghostery/adblocker-ext
   addEventListener('keydown', (e) => {
     if (e.isTrusted && e.altKey && e.shiftKey && e.code === 'KeyX') { e.preventDefault(); pick(); }
   }, true);
+
+  // The small button at the edge of a page. Its parts are in a closed shadow tree and only real
+  // clicks count, so that a site can't choose for the person.
+  function button(at) {
+    const make = (tag, className, text) => { const el = doc.createElement(tag); if (className) el.className = className; if (text) el.textContent = text; return el; };
+    const art = () => {
+      const ns = 'http://www.w3.org/2000/svg'; const svg = doc.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', '0 0 24 24');
+      for (const [d, fill] of [['M12 2.2c2.7 1.9 5.6 2.9 8.8 3.100v6.200c0 5-3.200 8.500-8.800 10.500-5.600-2-8.800-5.500-8.800-10.500V5.300C6.400 5.100 9.300 4.100 12 2.200z', 1], ['M7.500 16.500l5.200-5.600M11.200 9.600l2.900-3 3.400 3.300-2.900 3zM12.700 8.100l3.400 3.300M15.800 8.200l-2.900 3', 0]]) {
+        const path = doc.createElementNS(ns, 'path'); path.setAttribute('d', d); path.setAttribute('class', fill ? 'body' : 'net'); svg.append(path);
+      }
+      return svg;
+    };
+    const host = make('div');
+    host.style.cssText = 'all:initial!important;position:fixed!important;right:0!important;bottom:96px!important;z-index:2147483646!important;display:block!important';
+    const root = host.attachShadow({ mode: 'closed' });
+    const look = new CSSStyleSheet();
+    look.replaceSync(`*{box-sizing:border-box;margin:0;font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:#fff}button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+:focus-visible{outline:2px solid #d6f5a8;outline-offset:2px}svg{display:block;width:24px;height:24px;fill:none;stroke-linecap:round;stroke-linejoin:round}.body{fill:rgba(255,255,255,.16);stroke:#fff;stroke-width:1.500}.net{stroke:#fff;stroke-width:1.300}
+.tab{display:grid;place-items:center start;padding-left:8px;width:46px;height:42px;border-radius:14px 0 0 14px;background:linear-gradient(#4a8420,#07493a);box-shadow:0 2px 12px rgba(0,0,0,.3);opacity:.72;transform:translateX(8px);transition:transform .35s cubic-bezier(.2,1.2,.35,1),opacity .2s}.tab:hover,.tab:focus-visible,.open .tab{opacity:1;transform:none}
+.box{position:absolute;right:56px;bottom:0;width:296px;padding:16px;border-radius:20px;background:linear-gradient(#437c1e,#1d5c2f 46%,#07493a 72%);box-shadow:0 14px 44px rgba(0,0,0,.4);transform-origin:100% 90%;visibility:hidden;opacity:0;transform:scale(.86) translateX(16px);transition:transform .38s cubic-bezier(.2,1.2,.35,1),opacity .18s,visibility 0s .2s}.open .box{visibility:visible;opacity:1;transform:none;transition-delay:0s}
+.top{display:flex;align-items:center;gap:10px}.top b{flex:1;font-weight:600;font-size:15px}.x{width:28px;height:28px;border-radius:9px;text-align:center;font-size:18px;line-height:26px}.x:hover,.link:hover{background:rgba(255,255,255,.14)}
+.site{margin-top:12px;font-size:19px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.soft{color:#e6f0df;font-size:13px}
+.row{display:flex;align-items:center;gap:12px;margin:14px 0 6px;padding:12px 14px;border-radius:14px;background:rgba(3,26,20,.4);width:100%}.row span{flex:1;font-weight:600}.row:disabled{cursor:default;opacity:.6}
+.row i{flex:none;position:relative;width:44px;height:25px;border-radius:13px;background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.34);transition:background .25s}.row i::before{content:"";position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:9px;background:#e3ece2;transition:transform .35s cubic-bezier(.2,1.2,.35,1)}.row[aria-checked=true] i{background:#b5e07a;border-color:#b5e07a}.row[aria-checked=true] i::before{transform:translateX(19px);background:#0f4330}
+.note{min-height:19px}.link{display:block;width:calc(100% + 16px);margin:2px -8px 0;padding:7px 8px;border-radius:9px;font-size:13px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}@media print{:host{display:none!important}}`);
+    root.adoptedStyleSheets = [look];
+    const wrap = make('div'); const tab = make('button', 'tab'); tab.append(art()); tab.setAttribute('aria-label', 'AdSwatter'); tab.setAttribute('aria-expanded', 'false');
+    const box = make('div', 'box'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'AdSwatter');
+    const top = make('div', 'top'); const shut = make('button', 'x', '\u00d7'); shut.setAttribute('aria-label', 'Close'); top.append(art(), make('b', '', 'AdSwatter'), shut);
+    const count = make('p', 'soft'); const row = make('button', 'row'); row.setAttribute('role', 'switch'); row.setAttribute('aria-checked', String(at.shown)); row.append(make('span', '', 'Show ads on this site'), make('i')); row.disabled = !!at.fixed;
+    const note = make('p', 'soft note', at.fixed || (at.shown ? 'You see the ads here.' : 'Ads are blocked here.')); note.setAttribute('role', 'status');
+    const hide = make('button', 'link', 'Hide something on this page'); const gone = make('button', 'link', 'Remove this button from this site');
+    box.append(top, make('p', 'site', at.site), count, row, note, hide, gone); wrap.append(box, tab); root.append(wrap);
+    const open = async (on) => {
+      wrap.className = on ? 'open' : ''; tab.setAttribute('aria-expanded', String(on));
+      if (!on) return;
+      try { const n = (await (await post({ type: 'count', since: performance.timeOrigin })).json()).count; count.textContent = n === 1 ? '1 request blocked on this page' : `${n} requests blocked on this page`; } catch (e) { count.textContent = ''; }
+    };
+    const real = (el, f) => el.addEventListener('click', (e) => { e.stopPropagation(); if (e.isTrusted) f(); });
+    const save = async (body) => { try { return (await (await post({ ...body, token: at.token })).json()).ok; } catch (e) { return false; } };
+    const refused = "This wasn't saved. If AdSwatter has a password, change it in the app.";
+    real(tab, () => open(!wrap.className)); real(shut, () => { open(false); tab.focus(); });
+    real(row, async () => {
+      const show = row.getAttribute('aria-checked') !== 'true';
+      row.disabled = true; row.setAttribute('aria-checked', String(show)); note.textContent = 'Saving';
+      if (await save({ type: 'ads', show })) { note.textContent = 'Loading the page again'; setTimeout(() => location.reload(), 350); return; }
+      row.disabled = false; row.setAttribute('aria-checked', String(!show)); note.textContent = refused;
+    });
+    real(hide, () => { open(false); pick(); });
+    real(gone, async () => { if (await save({ type: 'nobutton' })) host.remove(); else note.textContent = refused; });
+    addEventListener('pointerdown', (e) => { if (wrap.className && e.target !== host) open(false); }, true);
+    root.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { open(false); tab.focus(); } });
+    doc.documentElement.append(host);
+  }
+  if (cfg.button && window === window.top) {
+    const add = () => { try { button(cfg.button); } catch (e) { /* an old browser: go without */ } };
+    if (doc.readyState === 'loading') addEventListener('DOMContentLoaded', add, { once: true }); else add();
+  }
 })(__CFG__);

@@ -2,7 +2,7 @@
 // Installs the real disk image on a real Mac and uses the app like a person would.
 // Only for a throwaway computer: it changes the proxy setting and the trusted certificates.
 const { _electron, chromium } = require('playwright-core');
-const { spawnSync } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -131,6 +131,24 @@ async function chrome(urls) {
     id = await lastId(); const out = cmd('swift', '/tmp/view.swift').out; const v = await since(id);
     assert.match(out, /title Example/, out.slice(0, 300)); assert.equal(v.all.filter((e) => /example\.org/.test(e.host) && e.type !== 'connection').length, 0, 'the app was opened too');
     return `${s.opened} requests, ${s.blocked} trackers blocked`;
+  });
+  await step('the button on a page works in Safari', async () => {
+    ok('sudo', 'safaridriver', '--enable');
+    const driver = spawn('safaridriver', ['-p', '4455'], { stdio: 'ignore' });
+    const call = async (method, where, body) => { const r = await fetch('http://127.0.0.1:4455' + where, { method, body: body && JSON.stringify(body), signal: AbortSignal.timeout(45000) }); const { value } = await r.json(); if (!r.ok) throw new Error(where + ' ' + value.message); return value; };
+    let at;
+    try {
+      assert.ok(await until(() => fetch('http://127.0.0.1:4455/status').then(() => true, () => false), 15000), 'safaridriver');
+      at = '/session/' + (await call('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'safari' } } })).sessionId;
+      const picture = async (name) => fs.writeFileSync(`results/safari-button-${name}.png`, Buffer.from(await call('GET', at + '/screenshot'), 'base64'));
+      const click = async (x, y) => { await call('POST', at + '/actions', { actions: [{ type: 'pointer', id: 'mouse', parameters: { pointerType: 'mouse' }, actions: [{ type: 'pointerMove', duration: 100, x: Math.round(x), y: Math.round(y) }, { type: 'pointerDown', button: 0 }, { type: 'pointerUp', button: 0 }] }] }); await wait(1200); };
+      const sites = async () => (await still('get')).value.config.adSites.join();
+      await call('POST', at + '/url', { url: 'https://en.wikipedia.org/wiki/Ad_blocking' }); await wait(3000);
+      const [w, high] = await call('POST', at + '/execute/sync', { script: 'return [document.documentElement.clientWidth, innerHeight]', args: [] });
+      const flip = async (name) => { await click(w - 18, high - 117); await picture(name); await click(w - 204, high - 96 - 133); await wait(4000); };
+      await flip('open'); assert.match(await sites(), /wikipedia/, 'ads were not switched on');
+      await flip('on'); assert.equal(await sites(), '', 'ads were not switched off again');
+    } finally { if (at) await call('DELETE', at).catch(() => {}); driver.kill(); await still('change', { patch: { adSites: [] } }); cmd('pkill', '-x', 'Safari'); }
   });
   await step('Firefox', async () => {
     const ff = '/Applications/Firefox.app/Contents/MacOS/firefox';

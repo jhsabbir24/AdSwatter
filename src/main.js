@@ -148,6 +148,11 @@ function onCore(m) {
   else if (m.type === 'hide') {
     const lines = settings.data.rules.split('\n').filter(Boolean);
     if (!lines.includes(m.data.rule)) change({ rules: [...lines, m.data.rule].join('\n') }).catch(fail);
+  } else if (m.type === 'button') {
+    // From the button on a web page. With a password set, change() refuses and the page says so.
+    const { site, show, search, hide } = m.data; const c = settings.data;
+    const rest = c.adSites.filter((s) => s !== site && !s.endsWith('.' + site));
+    change(hide ? { buttonHidden: [...c.buttonHidden, site] } : show ? { adSites: [...rest, site] } : { adSites: rest, ...(search && c.showSearchAds ? { showSearchAds: false } : {}) }).catch(() => {});
   } else if (m.type === 'log') log(m.data);
 }
 function log(text) { try { const f = file('log.txt'); if (fs.existsSync(f) && fs.statSync(f).size > 1e6) fs.rmSync(f); fs.appendFileSync(f, `${new Date().toISOString()} ${text}\n`); } catch {} }
@@ -166,7 +171,7 @@ function checked(patch) {
     if (!(k in defaults) || k === 'upstreamProxy') continue;
     const d = defaults[k];
     if (Array.isArray(d) !== Array.isArray(v) || typeof d !== typeof v || v === null) continue;
-    if (['allowedSites', 'adSites', 'excludedHosts', 'parentalBlock', 'parentalAllow'].includes(k)) out[k] = [...new Set(v.map((s) => cleanSite(String(s))).filter(Boolean))];
+    if (['allowedSites', 'adSites', 'buttonHidden', 'excludedHosts', 'parentalBlock', 'parentalAllow'].includes(k)) out[k] = [...new Set(v.map((s) => cleanSite(String(s))).filter(Boolean))];
     else if (k === 'customLists') out[k] = v.filter((l) => l && /^https:\/\/\S+$/.test(l.url)).map((l) => ({ url: l.url, name: String(l.name || l.url), about: 'Added by you.' }));
     else if (k === 'adBrowsers') out[k] = ['chrome', 'edge', 'firefox', 'opera', 'safari'].filter((b) => v.includes(b));
     else if (k === 'cookieMinutes') out[k] = Math.max(0, Math.min(525600, Math.round(v) || 0));
@@ -296,7 +301,7 @@ function pushStats() { statsTimer ??= setTimeout(() => { statsTimer = null; toWi
 // ---- window and tray ----
 function createWindow() {
   win = new BrowserWindow({
-    width: 1120, height: 720, minWidth: 960, minHeight: 620, show: false, ...(MAC ? { titleBarStyle: 'hidden', trafficLightPosition: { x: 16, y: 12 } } : { frame: false }), backgroundColor: '#f6f1ea', title: 'AdSwatter',
+    width: 1120, height: 720, minWidth: 960, minHeight: 620, show: false, ...(MAC ? { titleBarStyle: 'hidden', trafficLightPosition: { x: 16, y: 12 } } : { frame: false }), backgroundColor: '#06281f', title: 'AdSwatter',
     icon: path.join(__dirname, '../build/icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
@@ -380,7 +385,7 @@ app.whenReady().then(async () => {
     return app.exit(0);
   }
   stats = new Stats(file('stats.json'));
-  nativeTheme.themeSource = 'light';
+  nativeTheme.themeSource = 'dark';
   Menu.setApplicationMenu(MAC ? macMenu() : null);
   // Left over from a crash: put the setting back before anything else.
   await disconnect().catch(log);

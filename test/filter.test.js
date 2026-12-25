@@ -136,6 +136,52 @@ test('ads show only on the sites the person chose, and trackers stay blocked', a
   assert.deepEqual(look(await visit({ adBrowsers: ['firefox', 'edge'] })), none);
 });
 
+test('the button on a page changes the ads of its own site only', async () => {
+  // Stands in for the window's process.
+  const answer = (e) => setTimeout(() => { core.config = e.hide ? { ...core.config, buttonHidden: [e.site] } : { ...core.config, adSites: e.show ? [e.site] : [] }; }, 100);
+  const asked = []; const listen = (e) => { asked.push(e); answer(e); };
+  core.on('button', listen);
+  try {
+    const page = await ctx.newPage(); await page.setViewportSize({ width: 1000, height: 700 });
+    const paths = []; const tokens = [];
+    page.on('request', (r) => { if (r.url().endsWith('/page')) { paths.push(r.url()); const t = JSON.parse(r.postData()).token; if (t) tokens.push(t); } });
+    for (const p of ['/', '/csp']) { // the second page forbids nearly everything
+      core.config = config(); asked.length = 0;
+      await page.goto('https://news.example.com' + p);
+      await page.waitForTimeout(700);
+      assert.equal(await shown(page, '#ad1'), false);
+      await page.mouse.click(985, 583); // the tab
+      await page.waitForTimeout(700);
+      await page.screenshot({ path: `/tmp/button${p === '/' ? '' : '-csp'}.png` });
+      await Promise.all([page.waitForEvent('load'), page.mouse.click(890, 468)]);
+      assert.deepEqual(asked, [{ site: 'example.com', show: true, search: false }]);
+      await page.waitForTimeout(700);
+      assert.equal(await shown(page, '#ad1'), true, 'the ads are back');
+    }
+    // The page itself can't do it: no way in, a script's click doesn't count, and a used address without its key is refused.
+    core.config = config(); asked.length = 0;
+    const got = await page.evaluate(async (u) => {
+      const inside = [...document.documentElement.children].at(-1).shadowRoot;
+      document.elementFromPoint(985, 583).click();
+      const codes = [];
+      for (const token of [undefined, '', 'x'.repeat(32), {}]) codes.push((await fetch(u, { method: 'POST', body: JSON.stringify({ type: 'ads', show: true, token }) }).catch(() => ({ status: 0 }))).status);
+      return { inside, codes };
+    }, paths[0]);
+    assert.equal(got.inside, null);
+    assert.ok(got.codes.every((c) => c === 403 || c === 0), got.codes.join());
+    // A key of one site is no use on another.
+    const res = await ctx.request.post(paths[0].replace('news.example.com', 'other.example.net'), { data: JSON.stringify({ type: 'ads', show: true, token: tokens[0] }), ignoreHTTPSErrors: true }).catch(() => null);
+    assert.ok(!res || res.status() !== 200);
+    assert.deepEqual(asked, []);
+    // Hidden, or turned off: nothing on the page.
+    for (const patch of [{ buttonHidden: ['example.com'] }, { pageButton: false }]) {
+      core.config = { ...config(), ...patch };
+      await page.goto('https://news.example.com/'); await page.waitForTimeout(400);
+      assert.equal(await page.evaluate(() => [...document.documentElement.children].length), 2);
+    }
+  } finally { core.off('button', listen); }
+});
+
 test('browsers are told apart', () => {
   const { browserOf } = require('../src/core/rules');
   const chrome = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36';

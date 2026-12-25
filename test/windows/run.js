@@ -98,11 +98,12 @@ async function browse(channel, urls) {
         const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
         await p.goto(u, { waitUntil: 'domcontentloaded', timeout: 45000 }); await wait(12000);
         const seen = (await still('recent', { after: id })).value;
-        const n = (by) => seen.filter((e) => e.action === 'blocked' && e.by === by).length;
+        // Google's own helper frames may still have their measuring blocked: only the page itself counts.
+        const n = (by) => seen.filter((e) => e.action === 'blocked' && e.by === by && e.site === new URL(u).hostname).length;
         const got = { ads: n('ads'), trackers: n('trackers'), adServers: seen.filter((e) => e.action === 'allowed' && /doubleclick|googlesyndication/.test(e.host)).length };
         const name = Object.entries(patch).map(([k, v]) => k + '-' + v).join('') || 'none';
         await p.screenshot({ path: `results/ads-${channel}-${name}.png` });
-        notes.push(`${channel} ${name} ${JSON.stringify(got)}`); return got;
+        notes.push(`${channel} ${name} ${JSON.stringify(got)}`, ...seen.filter((e) => e.action === 'blocked' && e.by === 'ads').map((e) => `  blocked ${e.type} ${e.url.slice(0, 90)} on ${e.site}`)); return got;
       } finally { await b.close(); }
     };
     const none = await visit('chrome', {}); const site = await visit('chrome', { adSites: ['thedailystar.net'] });
@@ -113,6 +114,24 @@ async function browse(channel, urls) {
     assert.ok(site.ads === 0 && site.adServers > 0 && site.trackers > 0, 'by site');
     assert.ok(edge.ads === 0 && edge.adServers > 0, 'by browser');
     assert.ok(chrome.ads > 0 && chrome.adServers === 0, 'not in the other browser');
+  });
+  await step('the button on a page shows and hides its ads', async () => {
+    const b = await chromium.launch({ channel: 'chrome', headless: false }); const notes = [];
+    try {
+      // The second and third are strict about scripts and styles. None of them is signed in.
+      for (const u of ['https://www.thedailystar.net/', 'https://www.facebook.com/', 'https://github.com/', 'https://www.youtube.com/']) {
+        const p = await b.newPage({ viewport: { width: 1280, height: 900 } }); const name = new URL(u).hostname; const site = name.replace('www.', '');
+        await p.goto(u, { waitUntil: 'domcontentloaded', timeout: 45000 }); await wait(5000);
+        for (const want of [[site], []]) {
+          await p.mouse.click(1265, 783); await wait(1500);
+          await p.screenshot({ path: `results/button-${name}-${want.length ? 'before' : 'after'}.png` });
+          await Promise.all([p.waitForEvent('load', { timeout: 60000 }).catch(() => {}), p.mouse.click(1170, 668)]); await wait(5000);
+          assert.deepEqual((await still('get')).value.config.adSites, want, `${u} ${want.length ? 'on' : 'off'}`);
+        }
+        notes.push(name); await p.close();
+      }
+    } finally { await still('change', { patch: { adSites: [] } }); await b.close(); }
+    return notes.join(', ');
   });
   await step('a bad certificate still gives the browser warning', async () => {
     const b = await chromium.launch({ channel: 'chrome', headless: false });

@@ -28,6 +28,7 @@ const actions = {
     core = new Core({ dir, config, ca, extraCAs, isSafari });
     core.on('request', (e) => queue.push(e));
     core.on('hide', (e) => send('hide', e));
+    core.on('button', (e) => send('button', e));
     core.on('pinned', (h) => send('pinned', h));
     setInterval(() => { if (queue.length) { send('requests', queue); queue = []; } }, 500);
     // Lists that are already on disk are used at once; newer ones follow in the background.
