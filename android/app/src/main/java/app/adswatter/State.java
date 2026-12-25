@@ -101,8 +101,15 @@ class State implements FilterLink.Listener {
     }
 
     // ---- files ----
+    /** InputStream.readAllBytes only came with Android 13. */
+    static byte[] read(InputStream in) throws IOException {
+        java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+        byte[] b = new byte[65536];
+        for (int n; (n = in.read(b)) > 0; ) all.write(b, 0, n);
+        return all.toByteArray();
+    }
     private File file(String name) { return new File(context.getFilesDir(), name); }
-    private String asset(String name) throws IOException { try (InputStream in = context.getAssets().open(name)) { return new String(in.readAllBytes(), StandardCharsets.UTF_8); } }
+    private String asset(String name) throws IOException { try (InputStream in = context.getAssets().open(name)) { return new String(read(in), StandardCharsets.UTF_8); } }
     private JSONObject load(String name) {
         try { return new JSONObject(new String(new AtomicFile(file(name)).readFully(), StandardCharsets.UTF_8)); } catch (Exception e) { return new JSONObject(); }
     }
@@ -119,7 +126,7 @@ class State implements FilterLink.Listener {
         if (store.getLong("unpacked", 0) == stamp && new File(dir, "main.js").exists()) return;
         dir.mkdirs();
         file("lists").mkdirs();
-        for (String n : context.getAssets().list("filter")) try (InputStream in = context.getAssets().open("filter/" + n)) { Files.write(new File(dir, n).toPath(), in.readAllBytes()); }
+        for (String n : context.getAssets().list("filter")) try (InputStream in = context.getAssets().open("filter/" + n)) { Files.write(new File(dir, n).toPath(), read(in)); }
         store.edit().putLong("unpacked", stamp).apply();
     }
     private final ArrayDeque<String> logged = new ArrayDeque<>();
@@ -313,7 +320,7 @@ class State implements FilterLink.Listener {
         try {
             if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
             byte[] b;
-            try (InputStream in = c.getInputStream()) { b = in.readAllBytes(); }
+            try (InputStream in = c.getInputStream()) { b = read(in); }
             if (b.length < 20 || new String(b, 0, 60 > b.length ? b.length : 60, StandardCharsets.UTF_8).trim().startsWith("<")) throw new IOException("not a filter list");
             File part = new File(to.getPath() + ".part");
             Files.write(part.toPath(), b);

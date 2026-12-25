@@ -169,7 +169,7 @@ public class MainActivity extends Activity {
         if (result != RESULT_OK || at == null) { answer(id, false, null); return; }
         run(id, () -> {
             if (code == SAVE) { try (OutputStream o = getContentResolver().openOutputStream(at, "wt")) { o.write(App.state.exported().getBytes(StandardCharsets.UTF_8)); } }
-            else try (InputStream in = getContentResolver().openInputStream(at)) { App.state.imported(new String(in.readAllBytes(), StandardCharsets.UTF_8)); }
+            else try (InputStream in = getContentResolver().openInputStream(at)) { App.state.imported(new String(State.read(in), StandardCharsets.UTF_8)); }
             return true;
         });
     }
