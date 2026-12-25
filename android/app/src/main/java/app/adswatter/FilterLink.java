@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -88,7 +89,10 @@ class FilterLink {
     private void gone() {
         boolean was = closed;
         close();
-        if (!was) listener.onGone(this);
+        if (was) return;
+        File said = new File(context.getCacheDir(), "filter.txt");
+        try { if (said.length() > 0) App.state.log("filter said: " + new String(Files.readAllBytes(said.toPath()), StandardCharsets.UTF_8)); } catch (IOException ignored) {}
+        listener.onGone(this);
     }
 
     void close() {
