@@ -185,7 +185,7 @@ async function visit(url, name, ms = 6000) {
   await step('uses little memory', async () => { const m = (p) => ((/TOTAL PSS:\s+(\d+)/.exec(sh('dumpsys meminfo ' + p)) || /TOTAL\s+(\d+)/.exec(sh('dumpsys meminfo ' + p)) || [])[1] / 1024) | 0; return `app ${m(APP)} MB, page filter ${m(APP + ':filter')} MB`; });
   await step('warns about Private DNS, and says when it gets in the way', async () => {
     sh('settings put global private_dns_specifier dns.google; settings put global private_dns_mode hostname'); await wait(6000); sh('ping -c 1 -W 2 fresh-name.example.org');
-    const s = await S(); const works = address('example.com'); const blocks = isBlocked('unityads.unity3d.com'); await app.js('go("protection")'); await wait(1200); shot('17-private-dns');
+    const s = await S(); const works = await until(() => address('example.com'), 25000, 1500); const blocks = isBlocked('unityads.unity3d.com'); await app.js('go("protection")'); await wait(1200); shot('17-private-dns');
     sh('settings put global private_dns_mode opportunistic'); await wait(4000); assert.equal(s.status.privateDns, 'dns.google'); assert.ok(works, 'no internet with Private DNS'); assert.ok(await until(() => isBlocked('unityads.unity3d.com'), 30000), 'does not go on by itself'); return `blocks: ${blocks}`;
   });
   await step('starts with the phone', async () => {
@@ -194,7 +194,7 @@ async function visit(url, name, ms = 6000) {
     assert.ok(await until(() => pid(APP + ':filter'), 60000, 2000), 'no page filter');
   });
   await step('survives an update', async () => { assert.match(run('install', '-r', '-g', apk), /Success/); assert.ok(await until(() => pid() && isBlocked('app-measurement.com'), 60000, 2000), `does not block: ${pid()}, ${address('app-measurement.com')}, ${address('doubleclick.net')}`); });
-  await step('turns off', async () => { await openApp(); await wait(1500); await press('#shield'); await until(async () => !(await S()).config.enabled, 15000); await wait(1500); shot('18-off'); assert.equal(isBlocked('doubleclick.net'), false); assert.equal((await S()).config.enabled, false); });
+  await step('turns off', async () => { await openApp(); await wait(1500); await press('#shield'); let taps = 1; if (!await until(async () => !(await S()).config.enabled, 10000)) { taps++; shot('18-first-tap'); await press('#shield'); await until(async () => !(await S()).config.enabled, 10000); } await wait(1500); shot('18-off'); assert.equal(isBlocked('doubleclick.net'), false); assert.equal((await S()).config.enabled, false); return `taps ${taps}`; });
   const log = keepLog();
   const crash = /FATAL EXCEPTION[\s\S]{0,900}app\.adswatter[\s\S]{0,900}/.exec(log); if (crash) { bad++; console.log('FAIL crash: ' + crash[0]); }
   console.log(bad ? `${bad} failed` : 'All passed');

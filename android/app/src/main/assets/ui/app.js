@@ -395,8 +395,13 @@ function bubbles(field, items) {
 // ---- moving between pages ----
 let shownKey = '';
 const keyOf = () => (['protection', 'log', 'licences'].includes(page) ? page : page === 'apps' ? page + S.config.otherPrograms + S.config.adApps : page + JSON.stringify([S.config, { ...S.status, on: 0 }, S.hasPassword, page === 'safety' && S.stats.total.threats]));
+// A tap gets lost if the button under the finger is drawn anew, so news from the app waits until the finger is up.
+let touching = false; let lifted = 0;
+addEventListener('pointerdown', () => { clearTimeout(lifted); touching = true; }, true);
+for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { clearTimeout(lifted); lifted = setTimeout(() => { touching = false; render(); }, 350); }, true);
+
 function render(move) {
-  if (!S) return;
+  if (!S || (touching && !move)) return;
   document.body.classList.toggle('resting', !S.config.enabled && S.stats.total.ads + S.stats.total.trackers > 0);
   const key = keyOf();
   if (!move && key === shownKey) { live.stats && live.stats(); return; }
