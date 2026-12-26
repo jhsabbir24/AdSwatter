@@ -1,0 +1,43 @@
+Android 16 Chrome 133.0.6943.137
+PASS before: ad servers can be reached (3053 ms): 172.253.62.113
+   dns 200 5097716 adguardteam.github.io
+   dns 200 5120083 cdn.jsdelivr.net
+   easylist 200 2226995 cdn.jsdelivr.net
+   ubo-filters 200 1943106 cdn.jsdelivr.net
+   ubo-quick 200 101592 cdn.jsdelivr.net
+   ubo-unbreak 200 178710 cdn.jsdelivr.net
+   easyprivacy 200 1535420 easylist.to
+   easyprivacy 200 1523839 cdn.jsdelivr.net
+   ubo-privacy 200 141312 cdn.jsdelivr.net
+   cookies 200 1226649 cdn.jsdelivr.net
+   social 200 409881 cdn.jsdelivr.net
+   scam 200 59007 cdn.jsdelivr.net
+   adult 200 1961698 cdn.jsdelivr.net
+PASS the copies of the lists can be downloaded (900 ms)
+PASS installs and opens (10541 ms)
+PASS makes its certificate and saves it (8074 ms)
+PASS turns on after Android asks (21735 ms): 207931 rules
+PASS blocks ad servers in every app (4338 ms): mtalk.google.com allowed  Google Play services; doubleclick.net blocked ads Android; app-measurement.com blocked ads Android; unityads.unity3d.com blocked ads Android; ms.applovin.com blocked ads Android; example.com allowed  Android
+PASS the internet still works in Chrome (16635 ms): {"title":"BBC News - Breaking news, video and the latest top stories from the U.S. and around the wo","text":5259,"pictures":20,"styles":6,"ads":0,"cleaned":false}
+PASS installs it through Android's settings, by the steps in the app (86671 ms)
+PASS Times of India without page cleaning, to compare (24393 ms): {"title":"News - Latest News, Breaking News, Bollywood, Sports, Business and Political News | Times ","text":30875,"pictures":139,"styles":23,"ads":0,"cleaned":false}
+PASS starts cleaning pages by itself (31368 ms): 377543 rules
+PASS youtube.com (14895 ms): {"title":"YouTube","text":128,"pictures":2,"styles":8,"ads":0,"cleaned":true}
+PASS the page filter is quick (32161 ms): https://www.bbc.com/news: straight 200 381942 bytes 0.084979 s, filtered 200 420572 bytes 1.555495 s, again 200 420572 bytes 1.568263 s | https://timesofindia.indiatimes.com/: straight 301 0 bytes 0.158403 s, filtered 301 0 bytes 1.121190 s, again 301 0 bytes 0.987520 s | https://en.wikipedia.org/wiki/Android: straight 200 62789 bytes 0.066304 s, filtered 200 79216 bytes 1.118792 s, again 200 79216 bytes 0.915361 s | middle of 12: cleaned 0.848801 s, unopened 0.748434 s
+PASS cleans https://www.bbc.com/news (16777 ms): {"title":"BBC News - Breaking news, video and the latest top stories from the U.S. and around the wo","text":5228,"pictures":20,"styles":7,"ads":0,"cleaned":true}
+PASS cleans https://www.prothomalo.com/ (20778 ms): {"title":"প্রথম আলো | বাংলা নিউজ পেপার","text":3119,"pictures":2,"styles":11,"ads":0,"cleaned":true}
+PASS cleans https://timesofindia.indiatimes.com/ (31953 ms): {"title":"US News: US News, Top News in India, US election news, Business news, Sports & Internation","text":26953,"pictures":299,"styles":25,"ads":0,"cleaned":true}
+PASS cleans https://en.wikipedia.org/wiki/Android (15372 ms): {"title":"Android - Wikipedia","text":846,"pictures":5,"styles":11,"ads":0,"cleaned":true}
+PASS leaves banks and sign-in pages alone (18183 ms): {"title":"Pay, Send and Save Money with PayPal | PayPal US","text":9368,"pictures":1,"styles":29,"ads":0,"cleaned":false}
+PASS the button on a page opens (9558 ms): 0.00 to 0.51 green
+PASS shows ads again on a chosen site (4979 ms)
+PASS keeps the internet alive when the page filter crashes (7146 ms)
+PASS an app that is left alone sees its ads (9356 ms): 18 apps, Uids: <{0-10161, 10163-10215, 10217-20161, 20163-20215, 20217-99999}>
+PASS keeps blocking when the app is closed (6039 ms): task 8
+PASS pictures of the other pages (16115 ms)
+PASS uses little memory (2338 ms): app 63 MB, page filter 95 MB
+PASS warns about Private DNS, and says when it gets in the way (23672 ms): blocks: false
+PASS starts with the phone (102883 ms)
+PASS survives an update (9728 ms)
+PASS turns off (26225 ms): taps 1
+All passed
