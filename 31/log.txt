@@ -1,0 +1,135 @@
+--------- beginning of system
+12-26 00:19:55.153   518   553 I ActivityManager: Start proc 3561:app.adswatter/u0a145 for broadcast {app.adswatter/app.adswatter.BootReceiver}
+12-26 00:19:55.408   518  2335 I ActivityManager: Background started FGS: Allowed [callingPackage: app.adswatter; callingUid: 10145; uidState: RCVR; intent: Intent { cmp=app.adswatter/.GuardService }; code:BOOT_COMPLETED; tempAllowListReason:<broadcast:1000:android.intent.action.BOOT_COMPLETED,reason:,reasonCode:BOOT_COMPLETED,duration:20000,callingUid:1000>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null]
+12-26 00:19:55.746   518   820 W ActivityManager: Foreground service started from background can not have location/camera/microphone access: service app.adswatter/.GuardService
+--------- beginning of main
+12-26 00:19:58.004  3561  3589 I AdSwatter: connected
+12-26 00:19:58.192   518   553 I ActivityManager: Start proc 3777:app.adswatter:filter/u0a145 for service {app.adswatter/app.adswatter.FilterService}
+12-26 00:19:59.431  3777  3817 I AdSwatter: filter starts
+12-26 00:20:00.623   518   552 I ActivityManager: Force stopping app.adswatter appid=10145 user=-1: installPackageLI
+12-26 00:20:00.624   518   552 I ActivityManager: Killing 3777:app.adswatter:filter/u0a145 (adj 100): stop app.adswatter due to installPackageLI
+12-26 00:20:00.625  3561  3589 I AdSwatter: filter java.util.concurrent.ExecutionException: java.io.IOException: The filter stopped
+12-26 00:20:00.634   518   552 I ActivityManager: Killing 3561:app.adswatter/u0a145 (adj 100): stop app.adswatter due to installPackageLI
+12-26 00:20:00.701   518  3625 V ActivityManager: Got obituary of 3777:app.adswatter:filter
+12-26 00:20:00.704   518  2335 V ActivityManager: Got obituary of 3561:app.adswatter
+12-26 00:20:01.237   518   575 I ActivityManager: Force stopping app.adswatter appid=10145 user=0: pkg removed
+12-26 00:20:01.555   518   553 I ActivityManager: Start proc 3912:app.adswatter/u0a145 for broadcast {app.adswatter/app.adswatter.BootReceiver}
+12-26 00:20:02.205   518  2891 I ActivityManager: Background started FGS: Allowed [callingPackage: app.adswatter; callingUid: 10145; uidState: RCVR; intent: Intent { cmp=app.adswatter/.GuardService }; code:PACKAGE_REPLACED; tempAllowListReason:<broadcast:1000:android.intent.action.MY_PACKAGE_REPLACED,reason:,reasonCode:PACKAGE_REPLACED,duration:20000,callingUid:1000>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null]
+12-26 00:20:02.292   518  2891 W ActivityManager: Foreground service started from background can not have location/camera/microphone access: service app.adswatter/.GuardService
+12-26 00:20:03.625  3912  3948 I AdSwatter: connected
+12-26 00:20:04.214   518   553 I ActivityManager: Start proc 4008:app.adswatter:filter/u0a145 for service {app.adswatter/app.adswatter.FilterService}
+12-26 00:20:04.530  4008  4022 I AdSwatter: filter starts
+12-26 00:20:06.151  3912  3948 I AdSwatter: connected with page filter
+12-26 00:20:09.387   518   553 I ActivityManager: Start proc 4082:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {app.adswatter/org.chromium.content.app.SandboxedProcessService0:0}
+12-26 00:20:21.384   518  3212 I ActivityManager: Process app.adswatter:filter (pid 4008) has died: cch+5 CEM 
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 1970-01-01 00:00:00.000
+  package: app.adswatter
+    Historical Process Exit for uid=10145
+        ApplicationExitInfo #0:
+          timestamp=2026-12-26 00:20:21.384
+          pid=4008
+          realUid=10145
+          packageUid=10145
+          definingUid=10145
+          user=0
+          process=app.adswatter:filter
+          reason=1 (EXIT_SELF)
+          subreason=3 (TOO MANY EMPTY PROCS)
+          status=0
+          importance=400
+          pss=0.00
+          rss=0.00
+          description=null
+          state=empty
+          trace=null
+        ApplicationExitInfo #1:
+          timestamp=2026-12-26 00:20:00.634
+          pid=3561
+          realUid=10145
+          packageUid=10145
+          definingUid=10145
+          user=0
+          process=app.adswatter
+          reason=10 (USER REQUESTED)
+          subreason=0 (UNKNOWN)
+          status=0
+          importance=125
+          pss=0.00
+          rss=0.00
+          description=stop app.adswatter due to installPackageLI
+          state=empty
+          trace=null
+        ApplicationExitInfo #2:
+          timestamp=2026-12-26 00:20:00.624
+          pid=3777
+          realUid=10145
+          packageUid=10145
+          definingUid=10145
+          user=0
+          process=app.adswatter:filter
+          reason=10 (USER REQUESTED)
+          subreason=0 (UNKNOWN)
+          status=0
+          importance=125
+          pss=0.00
+          rss=0.00
+          description=stop app.adswatter due to installPackageLI
+          state=empty
+          trace=null
+1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
+1: lo    inet6 ::1/128 scope host \       valid_lft forever preferred_lft forever
+2: dummy0    inet6 fe80::f079:52ff:fe6f:4467/64 scope link \       valid_lft forever preferred_lft forever
+15: eth0    inet 10.0.2.15/8 brd 10.255.255.255 scope global eth0\       valid_lft forever preferred_lft forever
+15: eth0    inet6 fec0::5054:ff:fe12:3456/64 scope site dynamic mngtmpaddr \       valid_lft 86320sec preferred_lft 14320sec
+15: eth0    inet6 fe80::5054:ff:fe12:3456/64 scope link \       valid_lft forever preferred_lft forever
+16: wlan0    inet 10.0.2.16/24 brd 10.0.2.255 scope global wlan0\       valid_lft forever preferred_lft forever
+16: wlan0    inet6 fec0::e66b:6a45:42c8:1fa/64 scope site temporary dynamic \       valid_lft 86336sec preferred_lft 14336sec
+16: wlan0    inet6 fec0::303b:47a9:57d2:9e12/64 scope site dynamic mngtmpaddr stable-privacy \       valid_lft 86336sec preferred_lft 14336sec
+16: wlan0    inet6 fe80::7381:1f2a:2f38:2efb/64 scope link stable-privacy \       valid_lft forever preferred_lft forever
+0:	from all lookup local 
+10000:	from all fwmark 0xc0000/0xd0000 lookup legacy_system 
+11000:	from all iif lo oif dummy0 uidrange 0-0 lookup dummy0 
+11000:	from all iif lo oif eth0 uidrange 0-0 lookup eth0 
+11000:	from all iif lo oif wlan0 uidrange 0-0 lookup wlan0 
+16000:	from all fwmark 0x10063/0x1ffff iif lo lookup local_network 
+16000:	from all fwmark 0x10064/0x1ffff iif lo lookup eth0 
+16000:	from all fwmark 0x10065/0x1ffff iif lo lookup wlan0 
+17000:	from all iif lo oif dummy0 lookup dummy0 
+17000:	from all iif lo oif eth0 lookup eth0 
+17000:	from all iif lo oif wlan0 lookup wlan0 
+18000:	from all fwmark 0x0/0x10000 lookup legacy_system 
+19000:	from all fwmark 0x0/0x10000 lookup legacy_network 
+20000:	from all fwmark 0x0/0x10000 lookup local_network 
+23000:	from all fwmark 0x64/0x1ffff iif lo lookup eth0 
+23000:	from all fwmark 0x65/0x1ffff iif lo lookup wlan0 
+29000:	from all fwmark 0x0/0xffff iif lo lookup wlan0 
+32000:	from all unreachable
+NetworkProviders for: VpnNetworkProvider:0 UntrustedWifiNetworkFactory PhoneSwitcherNetworkRequstListener WifiNetworkFactory OemPaidWifiNetworkFactory TelephonyNetworkFactory[0] VcnNetworkProvider
+  NetworkAgentInfo{network{100}  handle{432902426637}  ni{MOBILE[HSPA] CONNECTED extra: epc.tmobile.com} Score(50 ; KeepConnected : 0 ; Policies : EVER_VALIDATED&IS_VALIDATED)  everValidated lastValidated  lp{{InterfaceName: eth0 LinkAddresses: [ 10.0.2.15/24 ] DnsAddresses: [ /10.0.2.3 ] Domains: null MTU: 1500 TcpBufferSizes: 40778,244668,734003,16777,100663,301990 Routes: [ 0.0.0.0/0 -> 10.0.2.2 eth0 mtu 1500,10.0.2.0/24 -> 0.0.0.0 eth0 mtu 0 ]}}  nc{[ Transports: CELLULAR Capabilities: MMS&SUPL&DUN&FOTA&IMS&CBS&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CO
+      NetworkRequest [ BACKGROUND_REQUEST id=2, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED RequestorUid: 1000 RequestorPkg: android] ]
+      NetworkRequest [ LISTEN id=9, [ Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND&NOT_VCN_MANAGED Uid: 1000 RequestorUid: 1000 RequestorPkg: android] ]
+      NetworkRequest [ LISTEN id=10, [ Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 1000 RequestorUid: 1000 RequestorPkg: android] ]
+      NetworkRequest [ LISTEN id=12, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 1000 RequestorUid: 1000 RequestorPkg: android] ]
+      NetworkRequest [ LISTEN id=31, [ Transports: CELLULAR|WIFI Capabilities: NOT_VPN RequestorUid: 10134 RequestorPkg: com.android.systemui] ]
+      NetworkRequest [ REQUEST id=95, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 10102 RequestorUid: 10102 RequestorPkg: com.google.android.googlequicksearchbox] ]
+  NetworkAgentInfo{network{101}  handle{437197393933}  ni{WIFI CONNECTED extra: } Score(60 ; KeepConnected : 0 ; Policies : TRANSPORT_PRIMARY&EVER_VALIDATED&IS_UNMETERED&IS_VALIDATED)  everValidated lastValidated  lp{{InterfaceName: wlan0 LinkAddresses: [ fe80::7381:1f2a:2f38:2efb/64,fec0::303b:47a9:57d2:9e12/64,fec0::e66b:6a45:42c8:1fa/64,10.0.2.16/24 ] DnsAddresses: [ /10.0.2.3 ] Domains: null MTU: 0 ServerAddress: /10.0.2.2 TcpBufferSizes: 524288,1048576,2097152,262144,524288,1048576 Routes: [ fe80::/64 -> :: wlan0 mtu 0,::/0 -> fe80::2 wlan0 mtu 0,fec0::/64 -> :: wlan0 mtu 0,10.0.2.0/24 ->
+      NetworkRequest [ REQUEST id=1, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED RequestorUid: 1000 RequestorPkg: android] ]
+      NetworkRequest [ LISTEN id=9, [ Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND&NOT_VCN_MANAGED Uid: 1000 RequestorUid: 1000 RequestorPkg: android] ]
+      NetworkRequest [ LISTEN id=10, [ Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 1000 RequestorUid: 1000 RequestorPkg: android] ]
+      NetworkRequest [ LISTEN id=26, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 1073 RequestorUid: 1073 RequestorPkg: com.google.android.networkstack] ]
+      NetworkRequest [ TRACK_SYSTEM_DEFAULT id=27, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED RequestorUid: 1073 RequestorPkg: com.google.android.networkstack.tethering] ]
+      NetworkRequest [ LISTEN id=28, [ Transports: WIFI Capabilities: INTERNET&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 1001 RequestorUid: 1001 RequestorPkg: com.android.phone] ]
+      NetworkRequest [ LISTEN id=31, [ Transports: CELLULAR|WIFI Capabilities: NOT_VPN RequestorUid: 10134 RequestorPkg: com.android.systemui] ]
+      NetworkRequest [ LISTEN id=77, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 10101 RequestorUid: 10101 RequestorPkg: com.google.android.gms] ]
+  uid/pid:1000/518 activeRequest: 1 callbackRequest: 1 [NetworkRequest [ REQUEST id=1, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED RequestorUid: 1000 RequestorPkg: android] ]] callback flags: 1 priority: 2147483647
+  uid/pid:1000/518 activeRequest: 2 callbackRequest: 2 [NetworkRequest [ BACKGROUND_REQUEST id=2, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED RequestorUid: 1000 RequestorPkg: android] ]] callback flags: 1 priority: 2147483647
+  uid/pid:1000/518 activeRequest: null callbackRequest: 9 [NetworkRequest [ LISTEN id=9, [ Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND&NOT_VCN_MANAGED Uid: 1000 RequestorUid: 1000 RequestorPkg: android] ]] callback flags: 0 priority: 2147483647
+  uid/pid:1000/518 activeRequest: null callbackRequest: 10 [NetworkRequest [ LISTEN id=10, [ Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 1000 RequestorUid: 1000 RequestorPkg: android] ]] callback flags: 0 priority: 2147483647
+  uid/pid:1000/518 activeRequest: null callbackRequest: 12 [NetworkRequest [ LISTEN id=12, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 1000 RequestorUid: 1000 RequestorPkg: android] ]] callback flags: 0 priority: 2147483647
+  uid/pid:1073/752 activeRequest: null callbackRequest: 26 [NetworkRequest [ LISTEN id=26, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 1073 RequestorUid: 1073 RequestorPkg: com.google.android.networkstack] ]] callback flags: 0 priority: 2147483647
+  uid/pid:1073/752 activeRequest: 27 callbackRequest: 27 [NetworkRequest [ TRACK_SYSTEM_DEFAULT id=27, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED RequestorUid: 1073 RequestorPkg: com.google.android.networkstack.tethering] ]] callback flags: 0 priority: 2147483647
+  uid/pid:1001/833 activeRequest: null callbackRequest: 28 [NetworkRequest [ LISTEN id=28, [ Transports: WIFI Capabilities: INTERNET&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 1001 RequestorUid: 1001 RequestorPkg: com.android.phone] ]] callback flags: 0 priority: 2147483647
+  uid/pid:10134/696 activeRequest: null callbackRequest: 31 [NetworkRequest [ LISTEN id=31, [ Transports: CELLULAR|WIFI Capabilities: NOT_VPN RequestorUid: 10134 RequestorPkg: com.android.systemui] ]] callback flags: 1 priority: 2147483647
+  uid/pid:10101/1059 activeRequest: null callbackRequest: 77 [NetworkRequest [ LISTEN id=77, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 10101 RequestorUid: 10101 RequestorPkg: com.google.android.gms] ]] callback flags: 0 priority: 2147483647
+  uid/pid:10102/1622 activeRequest: 95 callbackRequest: 95 [NetworkRequest [ REQUEST id=95, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 10102 RequestorUid: 10102 RequestorPkg: com.google.android.googlequicksearchbox] ]] callback flags: 0 priority: 2147483647
